@@ -8,7 +8,8 @@ function TableList({
     isCreateModalOpen,
     onCloseCreateModal,
     selectedTable,
-    setSelectedTable
+    setSelectedTable,
+    setLastOpenedTable
   }) {
   const [tables, setTables] = useState([])
   const [newTableName, setNewTableName] = useState('')
@@ -131,7 +132,10 @@ function TableList({
                     <div className="table-row" key={table.id}>
                   <span
                       className="table-name"
-                      onClick={() => setSelectedTable(table)}
+                      onClick={() => {
+                        setSelectedTable(table)
+                        setLastOpenedTable(table)
+                      }}
                   >
                     {table.name}
                   </span>

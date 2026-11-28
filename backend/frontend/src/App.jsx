@@ -8,6 +8,7 @@ import Settings from './components/Settings'
 function App() {
   const [activePage, setActivePage] = useState('tables')
   const [selectedTable, setSelectedTable] = useState(null)
+  const [lastOpenedTable, setLastOpenedTable] = useState(null)
   const [isCreateTableModalOpen, setIsCreateTableModalOpen] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return Boolean(localStorage.getItem('access'))
@@ -49,21 +50,38 @@ function App() {
                     <ul>
                       <li
                         className={activePage === 'tables' ? 'active' : ''}
-                        onClick={() => setActivePage('tables')}
+                        onClick={() => {
+                          setSelectedTable(null)
+                          setActivePage('tables')
+                        }}
                       >
                         Мои таблицы
 
-                        {selectedTable && (
+
+                        <button
+                          className="add-table-menu-button"
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            setSelectedTable(null)
+                            setActivePage('tables')
+                          }}
+                        >
+                          Список таблиц
+                        </button>
+
+                        {lastOpenedTable && (
                           <button
                             className="add-table-menu-button"
                             onClick={(event) => {
                               event.stopPropagation()
-                              setSelectedTable(null)
+                              setSelectedTable(lastOpenedTable)
+                              setActivePage('tables')
                             }}
                           >
-                            Список таблиц
+                            Последняя открытая таблица
                           </button>
                         )}
+
 
                         {activePage === 'tables' && (
                           <button
@@ -95,6 +113,7 @@ function App() {
                       onCloseCreateModal={() => setIsCreateTableModalOpen(false)}
                       selectedTable={selectedTable}
                       setSelectedTable={setSelectedTable}
+                      setLastOpenedTable={setLastOpenedTable}
                     />
                   )}
 
