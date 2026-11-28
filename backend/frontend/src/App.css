@@ -475,7 +475,7 @@ button:hover {
 /* Минимальная ширина столбцов */
 .table-detail .table-wrapper th,
 .table-detail .table-wrapper td {
-  min-width: 25ch;
+  min-width: 10ch;
   box-sizing: border-box;
   overflow-wrap: anywhere;
 }
@@ -1091,7 +1091,33 @@ button:hover {
 /* Минимальная ширина каждого столбца */
 .overdue-modal .table-wrapper th,
 .overdue-modal .table-wrapper td {
-  min-width: 25ch;
+  min-width: 10ch;
   box-sizing: border-box;
   overflow-wrap: anywhere;
+}
+
+/* Кнопки действий над таблицей записей */
+
+.records-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 16px 0 20px;
+}
+
+.records-actions button {
+  min-width: 190px;
+  min-height: 36px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.overdue-button.has-overdue {
+  background: #dc2626;
+}
+
+.overdue-button.has-overdue:hover {
+  background: #b91c1c;
 }
