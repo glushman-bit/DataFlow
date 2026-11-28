@@ -7,6 +7,7 @@ import Settings from './components/Settings'
 
 function App() {
   const [activePage, setActivePage] = useState('tables')
+  const [isCreateTableModalOpen, setIsCreateTableModalOpen] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return Boolean(localStorage.getItem('access'))
   })
@@ -24,7 +25,6 @@ function App() {
 
     setIsAuthenticated(false)
   }
-
 
   return (
       <>
@@ -47,10 +47,22 @@ function App() {
                   <nav>
                     <ul>
                       <li
-                          className={activePage === 'tables' ? 'active' : ''}
-                          onClick={() => setActivePage('tables')}
+                        className={activePage === 'tables' ? 'active' : ''}
+                        onClick={() => setActivePage('tables')}
                       >
                         Мои таблицы
+
+                        {activePage === 'tables' && (
+                          <button
+                            className="add-table-menu-button"
+                            onClick={(event) => {
+                              event.stopPropagation()
+                              setIsCreateTableModalOpen(true)
+                            }}
+                          >
+                            + Добавить таблицу
+                          </button>
+                        )}
                       </li>
 
                       <li
@@ -64,7 +76,12 @@ function App() {
                 </aside>
 
                 <main className="content">
-                  {activePage === 'tables' && <TableList />}
+                  {activePage === 'tables' && (
+                    <TableList
+                      isCreateModalOpen={isCreateTableModalOpen}
+                      onCloseCreateModal={() => setIsCreateTableModalOpen(false)}
+                    />
+                  )}
 
                   {activePage === 'settings' && <Settings />}
                 </main>
