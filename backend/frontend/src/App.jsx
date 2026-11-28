@@ -9,6 +9,7 @@ function App() {
   const [activePage, setActivePage] = useState('tables')
   const [selectedTable, setSelectedTable] = useState(null)
   const [lastOpenedTable, setLastOpenedTable] = useState(null)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [isCreateTableModalOpen, setIsCreateTableModalOpen] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
     return Boolean(localStorage.getItem('access'))
@@ -44,66 +45,81 @@ function App() {
               </header>
 
               <div className="main">
-                <aside className="sidebar">
-                  <h2>Навигация</h2>
-                  <nav>
-                    <ul>
-                      <li
-                        className={activePage === 'tables' ? 'active' : ''}
-                        onClick={() => {
-                          setSelectedTable(null)
-                          setActivePage('tables')
-                        }}
-                      >
-                        Мои таблицы
+                <aside className={`sidebar ${isSidebarOpen ? '' : 'sidebar-collapsed'}`}>
+                  <div className="sidebar-header">
+                    {isSidebarOpen && <h2>Навигация</h2>}
 
+                    <button
+                      className="sidebar-toggle"
+                      onClick={() => setIsSidebarOpen(!isSidebarOpen)}
+                      title={isSidebarOpen ? 'Скрыть меню' : 'Показать меню'}
+                    >
+                      {isSidebarOpen ? '☰' : '☰'}
+                    </button>
+                  </div>
 
-                        <button
-                          className="add-table-menu-button"
-                          onClick={(event) => {
-                            event.stopPropagation()
+                  {isSidebarOpen && (
+                    <nav>
+                      <ul>
+                        <li
+                          className={activePage === 'tables' ? 'active' : ''}
+                          onClick={() => {
                             setSelectedTable(null)
                             setActivePage('tables')
                           }}
                         >
-                          Список таблиц
-                        </button>
+                          Мои таблицы
 
-                        {lastOpenedTable && (
+
                           <button
                             className="add-table-menu-button"
                             onClick={(event) => {
                               event.stopPropagation()
-                              setSelectedTable(lastOpenedTable)
+                              setSelectedTable(null)
                               setActivePage('tables')
                             }}
                           >
-                            Последняя открытая таблица
+                            Список таблиц
                           </button>
-                        )}
 
+                          {lastOpenedTable && (
+                            <button
+                              className="add-table-menu-button"
+                              title={`Открыть таблицу «${lastOpenedTable.name}»`}
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                setSelectedTable(lastOpenedTable)
+                                setActivePage('tables')
+                              }}
+                            >
+                              <span className="last-table-icon">◷ </span>
+                              <span>{lastOpenedTable.name}</span>
+                            </button>
+                          )}
 
-                        {activePage === 'tables' && (
-                          <button
-                            className="add-table-menu-button"
-                            onClick={(event) => {
-                              event.stopPropagation()
-                              setIsCreateTableModalOpen(true)
-                            }}
-                          >
-                            + Добавить таблицу
-                          </button>
-                        )}
-                      </li>
+                          {activePage === 'tables' && (
+                            <button
+                              className="add-table-menu-button"
+                              onClick={(event) => {
+                                event.stopPropagation()
+                                setIsCreateTableModalOpen(true)
+                              }}
+                            >
+                              + Добавить таблицу
+                            </button>
+                          )}
+                        </li>
 
-                      <li
-                          className={activePage === 'settings' ? 'active' : ''}
-                          onClick={() => setActivePage('settings')}
-                      >
-                        Настройки
-                      </li>
-                    </ul>
-                  </nav>
+                        <li
+                            className={activePage === 'settings' ? 'active' : ''}
+                            onClick={() => setActivePage('settings')}
+                        >
+                          Настройки
+                        </li>
+                      </ul>
+                    </nav>
+                  )}
+
                 </aside>
 
                 <main className="content">
