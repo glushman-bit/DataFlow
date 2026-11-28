@@ -561,10 +561,6 @@ function TableDetail({ table }) {
       ) : (
         <>
 
-          <div className="section-heading">
-            <h3>Записи таблицы</h3>
-          </div>
-
           <div className="records-actions">
             <button
               className={`overdue-button ${overdueRecords.length > 0 ? 'has-overdue' : ''}`}
