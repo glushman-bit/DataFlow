@@ -67,7 +67,7 @@ function getInitialRecordValues(fields) {
   return values
 }
 
-function TableDetail({ table, onBack }) {
+function TableDetail({ table }) {
   const [fields, setFields] = useState([])
   const [records, setRecords] = useState([])
   const [overdueRecords, setOverdueRecords] = useState([])
@@ -551,9 +551,6 @@ function TableDetail({ table, onBack }) {
 
   return (
     <div className="table-detail">
-      <button onClick={onBack}>
-        Назад к таблицам
-      </button>
 
       <h2>{table.name}</h2>
 

@@ -4,9 +4,13 @@ import TableDetail from './TableDetail'
 import { getTables, createTable, deleteTable } from '../api/tables'
 
 
-function TableList({ isCreateModalOpen, onCloseCreateModal }) {
+function TableList({
+    isCreateModalOpen,
+    onCloseCreateModal,
+    selectedTable,
+    setSelectedTable
+  }) {
   const [tables, setTables] = useState([])
-  const [selectedTable, setSelectedTable] = useState(null)
   const [newTableName, setNewTableName] = useState('')
   const [newTableDescription, setNewTableDescription] = useState('')
   const [tableToDelete, setTableToDelete] = useState(null)
@@ -111,7 +115,6 @@ function TableList({ isCreateModalOpen, onCloseCreateModal }) {
         {selectedTable ? (
             <TableDetail
                 table={selectedTable}
-                onBack={() => setSelectedTable(null)}
             />
         ) : (
             <div className="table-list">
