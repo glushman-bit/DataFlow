@@ -563,102 +563,31 @@ function TableDetail({ table, onBack }) {
           <p>Загрузка данных...</p>
       ) : (
         <>
-          {/*<div className="section-heading">*/}
-          {/*  <h3>Поля таблицы</h3>*/}
-
-          {/*  <button*/}
-          {/*    className="add-button"*/}
-          {/*    onClick={() => {*/}
-          {/*      setNewFieldName('')*/}
-          {/*      setNewFieldLabel('')*/}
-          {/*      setNewFieldType('text')*/}
-          {/*      setNewFieldRequired(true)*/}
-          {/*      setNewFieldSettings({})*/}
-          {/*      setError('')*/}
-          {/*      setIsAddFieldModalOpen(true)*/}
-          {/*    }}*/}
-          {/*  >*/}
-          {/*    + Добавить поле*/}
-          {/*  </button>*/}
-          {/*</div>*/}
-
-
-
-          {/*{fields.length === 0 ? (*/}
-          {/*  <p className="empty-state">В таблице пока нет полей.</p>*/}
-          {/*) : (*/}
-          {/*  <div className="fields-list">*/}
-          {/*    <div className="fields-header">*/}
-          {/*      <span>Название поля</span>*/}
-          {/*      <span>Тип поля</span>*/}
-          {/*      <span>Действия</span>*/}
-          {/*    </div>*/}
-
-          {/*    {fields.map((field) => (*/}
-          {/*      <div className="field-row" key={field.id}>*/}
-          {/*        <span className="field-name">*/}
-          {/*          {field.label}*/}
-          {/*          {field.required && (*/}
-          {/*            <span className="required-mark"> *</span>*/}
-          {/*          )}*/}
-          {/*        </span>*/}
-
-          {/*        <span className="field-type">*/}
-          {/*          {({*/}
-          {/*            text: 'Текст',*/}
-          {/*            integer: 'Целое число',*/}
-          {/*            decimal: 'Десятичное число',*/}
-          {/*            date: 'Дата',*/}
-          {/*            datetime: 'Дата и время',*/}
-          {/*            boolean: 'Да / Нет',*/}
-          {/*          })[field.field_type] || field.field_type}*/}
-          {/*        </span>*/}
-
-          {/*        <div className="field-actions">*/}
-          {/*          <button*/}
-          {/*            className="edit-button"*/}
-          {/*            title="Редактировать поле"*/}
-          {/*            onClick={() => handleEditField(field)}*/}
-          {/*          >*/}
-          {/*            ✎*/}
-          {/*          </button>*/}
-
-          {/*          <button*/}
-          {/*            className="delete-button"*/}
-          {/*            title="Удалить поле"*/}
-          {/*            onClick={() => setFieldToDelete(field)}*/}
-          {/*          >*/}
-          {/*            ×*/}
-          {/*          </button>*/}
-          {/*        </div>*/}
-          {/*      </div>*/}
-          {/*    ))}*/}
-          {/*  </div>*/}
-          {/*)}*/}
-
-          <button
-            className="add-button"
-            onClick={() => {
-              setNewRecordValues(getInitialRecordValues(fields))
-              setFieldErrors({})
-              setError('')
-              setIsAddModalOpen(true)
-            }}
-            disabled={fields.length === 0}
-          >
-            + Добавить запись
-          </button>
 
           <div className="section-heading">
             <h3>Записи таблицы</h3>
+          </div>
 
+          <div className="records-actions">
             <button
-              className="overdue-button"
+              className={`overdue-button ${overdueRecords.length > 0 ? 'has-overdue' : ''}`}
               onClick={() => setIsOverdueModalOpen(true)}
             >
               Просроченные записи ({overdueRecords.length})
             </button>
 
+            <button
+              className="add-button"
+              onClick={() => {
+                setNewRecordValues(getInitialRecordValues(fields))
+                setFieldErrors({})
+                setError('')
+                setIsAddModalOpen(true)
+              }}
+              disabled={fields.length === 0}
+            >
+              + Добавить запись
+            </button>
           </div>
 
           {records.length === 0 ? (
