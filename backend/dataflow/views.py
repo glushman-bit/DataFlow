@@ -11,6 +11,7 @@ from dataflow.serializers import (
     DataRecordSerializer,
 )
 from .services.deadlines import get_overdue_records
+from .services.search import search_records
 
 
 class DataTableViewSet(viewsets.ModelViewSet):
@@ -85,12 +86,29 @@ class DataRecordViewSet(viewsets.ModelViewSet):
         """Возвращает записи только таблицы текущего пользователя."""
 
         if getattr(self, "swagger_fake_view", False):
-            return DataField.objects.none()
+            return DataRecord.objects.none()
 
-        return DataRecord.objects.filter(
+        queryset = DataRecord.objects.filter(
             table_id=self.kwargs['table_id'],
             table__owner=self.request.user,
         )
+
+        search_query = self.request.query_params.get("search")
+
+        if search_query is not None:
+            table = get_object_or_404(
+                DataTable,
+                pk=self.kwargs['table_id'],
+                owner=self.request.user,
+            )
+
+            queryset = search_records(
+                queryset,
+                table,
+                search_query,
+            )
+
+        return queryset
 
     def get_serializer_context(self):
         """Передаёт таблицу и HTTP-запрос в сериализатор."""
