@@ -11,6 +11,7 @@ from dataflow.serializers import (
     DataRecordSerializer,
 )
 from .services.deadlines import get_overdue_records
+from .services.ordering import order_records
 from .services.search import search_records
 from .services.filters import filter_records
 
@@ -94,14 +95,15 @@ class DataRecordViewSet(viewsets.ModelViewSet):
             table__owner=self.request.user,
         )
 
+        table = get_object_or_404(
+            DataTable,
+            pk=self.kwargs['table_id'],
+            owner=self.request.user,
+        )
+
         search_query = self.request.query_params.get("search")
 
         if search_query is not None:
-            table = get_object_or_404(
-                DataTable,
-                pk=self.kwargs['table_id'],
-                owner=self.request.user,
-            )
 
             queryset = search_records(
                 queryset,
@@ -112,17 +114,20 @@ class DataRecordViewSet(viewsets.ModelViewSet):
         filter_params = self.request.query_params
 
         if any(key.startswith("filter[") for key in filter_params):
-            table = get_object_or_404(
-                DataTable,
-                pk=self.kwargs['table_id'],
-                owner=self.request.user,
-            )
 
             queryset = filter_records(
                 queryset,
                 table,
                 filter_params,
             )
+
+        ordering = self.request.query_params.get("ordering")
+
+        queryset = order_records(
+            queryset,
+            table,
+            ordering,
+        )
 
         return queryset
 
