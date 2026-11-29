@@ -12,6 +12,7 @@ from dataflow.serializers import (
 )
 from .services.deadlines import get_overdue_records
 from .services.search import search_records
+from .services.filters import filter_records
 
 
 class DataTableViewSet(viewsets.ModelViewSet):
@@ -106,6 +107,21 @@ class DataRecordViewSet(viewsets.ModelViewSet):
                 queryset,
                 table,
                 search_query,
+            )
+
+        filter_params = self.request.query_params
+
+        if any(key.startswith("filter[") for key in filter_params):
+            table = get_object_or_404(
+                DataTable,
+                pk=self.kwargs['table_id'],
+                owner=self.request.user,
+            )
+
+            queryset = filter_records(
+                queryset,
+                table,
+                filter_params,
             )
 
         return queryset
