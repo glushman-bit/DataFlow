@@ -379,6 +379,37 @@ class DataRecordSerializer(serializers.ModelSerializer):
 #     3. Добавляем новые значения из запроса.
 #     4. Передаём результат стандартной проверке DRF.
 
+    def to_representation(self, instance):
+        """Преобразует десятичные значения в строки при выдаче записи."""
+
+        representation = super().to_representation(instance)
+
+        print("SERIALIZER CONTEXT:", self.context.keys())
+        print("SERIALIZED VALUES:", representation["values"])
+
+        table = self.context.get("table")
+
+        if table is None:
+            return representation
+
+        decimal_fields = table.fields.filter(
+            field_type="decimal"
+        ).values_list("name", flat=True)
+
+        for field_name in decimal_fields:
+            value = representation["values"].get(field_name)
+
+            if value is not None:
+                representation["values"][field_name] = str(value)
+
+        print("FINAL VALUES:", representation["values"])
+        return representation
+
+    # super().to_representation(instance) получает стандартное представление записи.
+    # Получаем из таблицы все поля типа decimal.
+    # Проходим по ним и преобразуем значения в строки.
+    # Остальные поля не затрагиваем.
+
     class Meta:
         model = DataRecord
         fields = [
