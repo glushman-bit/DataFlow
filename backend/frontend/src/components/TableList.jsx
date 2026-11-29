@@ -9,7 +9,8 @@ function TableList({
     onCloseCreateModal,
     selectedTable,
     setSelectedTable,
-    setLastOpenedTable
+    setRecentTables,
+    onTableCreated
   }) {
   const [tables, setTables] = useState([])
   const [newTableName, setNewTableName] = useState('')
@@ -46,6 +47,7 @@ function TableList({
       setNewTableName('')
       setNewTableDescription('')
       onCloseCreateModal()
+      onTableCreated(newTable)
 
     } catch (error) {
       console.error(error.message)
@@ -134,7 +136,10 @@ function TableList({
                       className="table-name"
                       onClick={() => {
                         setSelectedTable(table)
-                        setLastOpenedTable(table)
+                        setRecentTables((prev) => [
+                          table,
+                          ...prev.filter((item) => item.id !== table.id)
+                        ].slice(0, 3))
                       }}
                   >
                     {table.name}
@@ -166,7 +171,7 @@ function TableList({
 
                         <p>
                           Вы действительно хотите удалить таблицу
-                          «{tableToDelete.name}»?
+                          «<strong>{tableToDelete.name}</strong>»?
                         </p>
 
                         <div className="modal-actions">

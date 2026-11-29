@@ -23,7 +23,7 @@ function generateFieldName(label) {
 }
 
 
-function Settings() {
+function Settings({ initialTableId }) {
   const [tables, setTables] = useState([])
   const [selectedTableId, setSelectedTableId] = useState('')
   const [error, setError] = useState('')
@@ -35,7 +35,6 @@ function Settings() {
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
   const [saveSuccess, setSaveSuccess] = useState('')
-
   const [isAddFieldOpen, setIsAddFieldOpen] = useState(false)
   const [isAddingField, setIsAddingField] = useState(false)
   const [newFieldName, setNewFieldName] = useState('')
@@ -43,6 +42,7 @@ function Settings() {
   const [newFieldType, setNewFieldType] = useState('text')
   const [newFieldRequired, setNewFieldRequired] = useState(true)
   const [newFieldSettings, setNewFieldSettings] = useState({})
+  const [fieldToDelete, setFieldToDelete] = useState(null)
 
 
   useEffect(() => {
@@ -59,6 +59,14 @@ function Settings() {
 
     loadTables()
   }, [])
+
+
+  useEffect(() => {
+    if (initialTableId) {
+      setSelectedTableId(String(initialTableId))
+    }
+  }, [initialTableId])
+
 
   useEffect(() => {
 
@@ -294,12 +302,6 @@ function Settings() {
 
 
   async function handleDeleteField(field) {
-    const confirmed = window.confirm(
-      `Удалить поле «${field.label}»?`
-    )
-
-    if (!confirmed) return
-
     try {
       setSaveError('')
       setSaveSuccess('')
@@ -314,6 +316,7 @@ function Settings() {
         setEditingField(null)
       }
 
+      setFieldToDelete(null)
       setSaveSuccess('Поле успешно удалено.')
     } catch (error) {
       setSaveError(error.message || 'Не удалось удалить поле.')
@@ -327,7 +330,6 @@ function Settings() {
 
   return (
     <div className="settings">
-      <h2>Настройки</h2>
 
       <section className="settings-section">
         <h3>Настройки таблиц</h3>
@@ -510,7 +512,7 @@ function Settings() {
                                 type="button"
                                 title="Удалить поле"
                                 aria-label="Удалить поле"
-                                onClick={() => handleDeleteField(field)}
+                                onClick={() => setFieldToDelete(field)}
                               >
                                 🗑️
                               </button>
@@ -746,6 +748,36 @@ function Settings() {
           </div>
         )}
       </section>
+
+      {fieldToDelete && (
+        <div className="modal-overlay">
+          <div className="modal">
+            <h3>Удаление поля</h3>
+
+            <p>
+              Вы действительно хотите удалить поле
+              «<strong>{fieldToDelete.label}</strong>»?
+            </p>
+
+            <div className="modal-actions">
+              <button
+                className="cancel-button"
+                onClick={() => setFieldToDelete(null)}
+              >
+                Отмена
+              </button>
+
+              <button
+                className="confirm-button"
+                onClick={() => handleDeleteField(fieldToDelete)}
+              >
+                Удалить
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   )
 }
