@@ -8,7 +8,8 @@ import Settings from './components/Settings'
 function App() {
   const [activePage, setActivePage] = useState('tables')
   const [selectedTable, setSelectedTable] = useState(null)
-  const [lastOpenedTable, setLastOpenedTable] = useState(null)
+  const [recentTables, setRecentTables] = useState([])
+  const [settingsTableId, setSettingsTableId] = useState('')
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [isCreateTableModalOpen, setIsCreateTableModalOpen] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
@@ -82,20 +83,21 @@ function App() {
                             Список таблиц
                           </button>
 
-                          {lastOpenedTable && (
+                          {recentTables.map((table, index) => (
                             <button
+                              key={table.id}
                               className="add-table-menu-button"
-                              title={`Открыть таблицу «${lastOpenedTable.name}»`}
+                              title={`Открыть таблицу «${table.name}»`}
                               onClick={(event) => {
                                 event.stopPropagation()
-                                setSelectedTable(lastOpenedTable)
+                                setSelectedTable(table)
                                 setActivePage('tables')
                               }}
                             >
                               <span className="last-table-icon">◷ </span>
-                              <span>{lastOpenedTable.name}</span>
+                              <span>{table.name}</span>
                             </button>
-                          )}
+                          ))}
 
                           {activePage === 'tables' && (
                             <button
@@ -114,7 +116,7 @@ function App() {
                             className={activePage === 'settings' ? 'active' : ''}
                             onClick={() => setActivePage('settings')}
                         >
-                          Настройки
+                          Настройки таблиц
                         </li>
                       </ul>
                     </nav>
@@ -128,12 +130,18 @@ function App() {
                       isCreateModalOpen={isCreateTableModalOpen}
                       onCloseCreateModal={() => setIsCreateTableModalOpen(false)}
                       selectedTable={selectedTable}
+                      onTableCreated={(table) => {
+                        setSettingsTableId(String(table.id))
+                        setActivePage('settings')
+                      }}
                       setSelectedTable={setSelectedTable}
-                      setLastOpenedTable={setLastOpenedTable}
+                      setRecentTables={setRecentTables}
                     />
                   )}
 
-                  {activePage === 'settings' && <Settings />}
+                  {activePage === 'settings' && (
+                    <Settings initialTableId={settingsTableId} />
+                  )}
                 </main>
               </div>
             </div>
