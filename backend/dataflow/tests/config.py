@@ -1,7 +1,7 @@
 import pytest
 from django.contrib.auth import get_user_model
 
-from dataflow.models import DataTable, DataField
+from dataflow.models import DataTable, DataField, DataRecord, FieldType
 from rest_framework.test import APITestCase
 
 
@@ -27,6 +27,59 @@ class DataFieldViewSetTests(APITestCase):
             name="title",
             label="Название",
             field_type="text",
+        )
+
+        self.client.force_authenticate(user=self.user)
+
+
+class DataRecordViewSetTests(APITestCase):
+
+    def setUp(self):
+        """Подготовка данных перед каждым тестом."""
+
+        User = get_user_model()
+
+        self.user = User.objects.create_user(
+            username="record_user",
+            password="test_password",
+        )
+
+        self.table = DataTable.objects.create(
+            owner=self.user,
+            name="Моя таблица",
+        )
+
+        DataField.objects.create(
+            table=self.table,
+            name="title",
+            label="Название",
+            field_type="text",
+            required=True,
+        )
+
+        DataField.objects.create(
+            table=self.table,
+            name="quantity",
+            label="Количество",
+            field_type="integer",
+            required=True,
+        )
+
+        DataField.objects.create(
+            table=self.table,
+            name="price",
+            label="Цена",
+            field_type=FieldType.DECIMAL,
+            required=False,
+        )
+
+        self.record = DataRecord.objects.create(
+            table=self.table,
+            values={
+                "title": "Тестовая заявка",
+                "quantity": 10,
+                "price": 500,
+            },
         )
 
         self.client.force_authenticate(user=self.user)
