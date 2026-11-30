@@ -384,9 +384,6 @@ class DataRecordSerializer(serializers.ModelSerializer):
 
         representation = super().to_representation(instance)
 
-        print("SERIALIZER CONTEXT:", self.context.keys())
-        print("SERIALIZED VALUES:", representation["values"])
-
         table = self.context.get("table")
 
         if table is None:
@@ -402,7 +399,6 @@ class DataRecordSerializer(serializers.ModelSerializer):
             if value is not None:
                 representation["values"][field_name] = str(value)
 
-        print("FINAL VALUES:", representation["values"])
         return representation
 
     # super().to_representation(instance) получает стандартное представление записи.
