@@ -1,9 +1,9 @@
-from dataflow.models import DataRecord, DataField
+from dataflow.models import DataRecord
 from dataflow.tests.test_views_datarecord import DataRecordViewSetTests
 
 
-class TestFilterRecords(DataRecordViewSetTests):
-    """Класс тестирования фильтрации записей."""
+class TestFilterTxtIntDec(DataRecordViewSetTests):
+    """Тестирование фильтрации текста, числовых и десятичных значений."""
 
     def test_filter_records_by_integer_field_equal(self):
         """Тест фильтрации числовых значений."""
@@ -320,8 +320,6 @@ class TestFilterRecords(DataRecordViewSetTests):
             {"filter[price__lte]": "1000"},
         )
 
-        print(response.data)
-
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 3)
 
@@ -452,7 +450,7 @@ class TestFilterRecords(DataRecordViewSetTests):
         """Тест применение числового оператора к текстовому полю."""
         response = self.client.get(
             f"/api/tables/{self.table.id}/records/",
-            {"filter[title__eq]": "Тестовая заявка"},
+            {"filter[title__gt]": "Тестовая заявка"},
         )
 
         self.assertEqual(response.status_code, 400)
@@ -490,3 +488,21 @@ class TestFilterRecords(DataRecordViewSetTests):
             response.data[0]["values"]["title"],
             "Поставка оборудования",
         )
+
+    def test_contains_operator_on_numeric_field(self):
+        """Оператор contains не поддерживается для числовых полей."""
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/",
+            {"filter[quantity__contains]": "10"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_filter_records_with_empty_value(self):
+        """Пустое значение фильтра не должно приводить к ошибке."""
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/",
+            {"filter[title__contains]": ""},
+        )
+
+        self.assertEqual(response.status_code, 200)
