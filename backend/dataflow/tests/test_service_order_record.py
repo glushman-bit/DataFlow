@@ -1,4 +1,4 @@
-from dataflow.models import DataRecord, DataField
+from dataflow.models import DataRecord
 from dataflow.tests.test_views_datarecord import DataRecordViewSetTests
 
 
@@ -213,6 +213,15 @@ class TestOrderRecords(DataRecordViewSetTests):
         response = self.client.get(
             f"/api/tables/{self.table.id}/records/",
             {"ordering": "unknown"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+
+    def test_order_records_with_empty_field(self):
+        """Проверяет ошибку при пустом имени поля сортировки."""
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/",
+            {"ordering": "-"},
         )
 
         self.assertEqual(response.status_code, 400)
