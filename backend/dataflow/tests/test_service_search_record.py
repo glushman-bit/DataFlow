@@ -1,4 +1,4 @@
-from dataflow.models import DataRecord, DataField
+from dataflow.models import DataRecord, DataField, FieldType
 from dataflow.tests.test_views_datarecord import DataRecordViewSetTests
 
 
@@ -112,3 +112,16 @@ class TestSearchRecords(DataRecordViewSetTests):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 1)
+
+    def test_search_without_text_fields(self):
+        """Поиск возвращает пустой список, если нет текстовых полей."""
+
+        self.table.fields.update(field_type=FieldType.INTEGER)
+
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/",
+            {"search": "тест"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
