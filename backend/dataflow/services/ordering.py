@@ -23,6 +23,11 @@ def order_records(queryset, table, ordering):
     descending = ordering.startswith("-")
     field_name = ordering[1:] if descending else ordering
 
+    if not field_name:
+        raise ValidationError({
+            "ordering": "Необходимо указать поле для сортировки."
+        })
+
     field = table.fields.filter(name=field_name).first()
 
     if field is None:
@@ -30,9 +35,9 @@ def order_records(queryset, table, ordering):
             "ordering": f"Поле «{field_name}» не существует."
         })
 
-    if field.field_type == FieldType.INTEGER:
-        annotation_name = "_ordering_value"
+    annotation_name = "_ordering_value"
 
+    if field.field_type == FieldType.INTEGER:
         queryset = queryset.annotate(
             **{
                 annotation_name: Cast(
@@ -43,8 +48,6 @@ def order_records(queryset, table, ordering):
         )
 
     elif field.field_type == FieldType.DECIMAL:
-        annotation_name = "_ordering_value"
-
         queryset = queryset.annotate(
             **{
                 annotation_name: Cast(
@@ -55,8 +58,6 @@ def order_records(queryset, table, ordering):
         )
 
     else:
-        annotation_name = "_ordering_value"
-
         queryset = queryset.annotate(
             **{
                 annotation_name: KeyTextTransform(field_name, "values")
