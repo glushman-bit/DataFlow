@@ -6,7 +6,9 @@ from dataflow.models import FieldType
 def search_records(queryset, table, search_query):
     """Ищет записи по всем текстовым полям таблицы."""
 
-    if not search_query or not search_query.strip():
+    search_query = (search_query or "").strip()
+
+    if not search_query:
         return queryset
 
     text_field_types = [
@@ -24,7 +26,7 @@ def search_records(queryset, table, search_query):
 
     for field_name in field_names:
         search_filter |= Q(
-            **{f"values__{field_name}__icontains": search_query.strip()}
+            **{f"values__{field_name}__icontains": search_query}
         )
 
     if not search_filter:
