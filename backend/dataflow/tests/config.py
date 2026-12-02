@@ -85,6 +85,33 @@ class DataRecordViewSetTests(APITestCase):
         self.client.force_authenticate(user=self.user)
 
 
+class TestOrderRecords(DataRecordViewSetTests):
+    """Класс тестирования фильтрации записей."""
+
+    def setUp(self):
+        super().setUp()
+
+        DataField.objects.create(
+            table=self.table,
+            name="created_date",
+            label="Дата создания",
+            field_type=FieldType.DATE,
+            required=False,
+        )
+
+        DataField.objects.create(
+            table=self.table,
+            name="created_at",
+            label="Дата и время создания",
+            field_type=FieldType.DATETIME,
+            required=False,
+        )
+
+        self.record.values["created_at"] = "2026-01-10T10:00:00"
+        self.record.values["created_date"] = "2026-01-10"
+        self.record.save(update_fields=["values"])
+
+
 @pytest.fixture
 def data_table(db, django_user_model):
     """Создаёт тестовую таблицу с несколькими типами полей."""
@@ -140,5 +167,3 @@ def data_field():
     }
 
     return data
-
-
