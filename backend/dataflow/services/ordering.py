@@ -1,4 +1,4 @@
-from django.db.models import DecimalField, IntegerField
+from django.db.models import DecimalField, IntegerField, DateField, BooleanField, F
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast
 
@@ -57,6 +57,26 @@ def order_records(queryset, table, ordering):
             }
         )
 
+    elif field.field_type == FieldType.DATE:
+        queryset = queryset.annotate(
+            **{
+                annotation_name: Cast(
+                    KeyTextTransform(field_name, "values"),
+                    output_field=DateField(),
+                )
+            }
+        )
+
+    elif field.field_type == FieldType.BOOLEAN:
+        queryset = queryset.annotate(
+            **{
+                annotation_name: Cast(
+                    KeyTextTransform(field_name, "values"),
+                    output_field=BooleanField(),
+                )
+            }
+        )
+
     else:
         queryset = queryset.annotate(
             **{
@@ -65,7 +85,9 @@ def order_records(queryset, table, ordering):
         )
 
     ordering_expression = (
-        f"-{annotation_name}" if descending else annotation_name
+        F(annotation_name).desc(nulls_last=True)
+        if descending
+        else F(annotation_name).asc(nulls_last=True)
     )
 
     return queryset.order_by(ordering_expression)
