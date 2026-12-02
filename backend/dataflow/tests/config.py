@@ -107,6 +107,14 @@ class TestOrderRecords(DataRecordViewSetTests):
             required=False,
         )
 
+        DataField.objects.create(
+            table=self.table,
+            name="is_completed",
+            label="Выполнено",
+            field_type=FieldType.BOOLEAN,
+            required=False,
+        )
+
         self.record.values["created_at"] = "2026-01-10T10:00:00"
         self.record.values["created_date"] = "2026-01-10"
         self.record.save(update_fields=["values"])
