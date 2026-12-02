@@ -422,14 +422,6 @@ class TestOrderRecord(TestOrderRecords):
     def test_order_records_by_boolean_ascending(self):
         """Проверяет сортировку BOOLEAN по возрастанию."""
 
-        DataField.objects.create(
-            table=self.table,
-            name="is_completed",
-            label="Выполнено",
-            field_type=FieldType.BOOLEAN,
-            required=False,
-        )
-
         DataRecord.objects.create(
             table=self.table,
             values={"title": "Заявка 1", "is_completed": True},
@@ -463,14 +455,6 @@ class TestOrderRecord(TestOrderRecords):
 
     def test_order_records_by_boolean_descending(self):
         """Проверяет сортировку BOOLEAN по возрастанию."""
-
-        DataField.objects.create(
-            table=self.table,
-            name="is_completed",
-            label="Выполнено",
-            field_type=FieldType.BOOLEAN,
-            required=False,
-        )
 
         DataRecord.objects.create(
             table=self.table,
@@ -896,6 +880,140 @@ class TestOrderRecord(TestOrderRecords):
         self.assertTrue(
             all(
                 record["values"].get("created_date") is None
+                for record in response.data[-2:]
+            )
+        )
+
+
+    def test_order_records_by_datetime_descending_nulls_last(self):
+        """Проверяет сортировку даты и времени по убыванию с пустыми значениями в конце."""
+
+        DataRecord.objects.create(
+            table=self.table,
+            values={"created_at": "2026-03-15T14:30:00"},
+        )
+        DataRecord.objects.create(
+            table=self.table,
+            values={"created_at": None},
+        )
+        DataRecord.objects.create(
+            table=self.table,
+            values={},
+        )
+
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/",
+            {"ordering": "-created_at"},
+        )
+        self.assertEqual(response.status_code, 200)
+
+        datetimes = [
+            record["values"]["created_at"]
+            for record in response.data
+            if record["values"].get("created_at") is not None
+        ]
+
+        self.assertEqual(
+            datetimes,
+            [
+                "2026-03-15T14:30:00",
+                "2026-01-10T10:00:00",
+            ],
+        )
+
+        self.assertTrue(
+            all(
+                record["values"].get("created_at") is None
+                for record in response.data[-2:]
+            )
+        )
+
+
+    def test_order_records_by_boolean_ascending_nulls_last(self):
+        """Проверяет сортировку логических значений по возрастанию с пустыми в конце."""
+
+        DataRecord.objects.create(
+            table=self.table,
+            values={"is_completed": True},
+        )
+        DataRecord.objects.create(
+            table=self.table,
+            values={"is_completed": None},
+        )
+        DataRecord.objects.create(
+            table=self.table,
+            values={},
+        )
+        DataRecord.objects.create(
+            table=self.table,
+            values={"is_completed": False},
+        )
+
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/",
+            {"ordering": "is_completed"},
+        )
+
+        print(response.data)
+
+        self.assertEqual(response.status_code, 200)
+
+        boolean_values = [
+            record["values"]["is_completed"]
+            for record in response.data
+            if record["values"].get("is_completed") is not None
+        ]
+
+        self.assertEqual(boolean_values, [False, True])
+
+        self.assertTrue(
+            all(
+                record["values"].get("is_completed") is None
+                for record in response.data[-2:]
+            )
+        )
+
+
+    def test_order_records_by_boolean_descending_nulls_last(self):
+        """Проверяет сортировку логических значений по возрастанию с пустыми в конце."""
+
+        DataRecord.objects.create(
+            table=self.table,
+            values={"is_completed": True},
+        )
+        DataRecord.objects.create(
+            table=self.table,
+            values={"is_completed": None},
+        )
+        DataRecord.objects.create(
+            table=self.table,
+            values={},
+        )
+        DataRecord.objects.create(
+            table=self.table,
+            values={"is_completed": False},
+        )
+
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/",
+            {"ordering": "-is_completed"},
+        )
+
+        print(response.data)
+
+        self.assertEqual(response.status_code, 200)
+
+        boolean_values = [
+            record["values"]["is_completed"]
+            for record in response.data
+            if record["values"].get("is_completed") is not None
+        ]
+
+        self.assertEqual(boolean_values, [True, False,])
+
+        self.assertTrue(
+            all(
+                record["values"].get("is_completed") is None
                 for record in response.data[-2:]
             )
         )
