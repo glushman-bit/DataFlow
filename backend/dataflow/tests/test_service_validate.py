@@ -5,8 +5,6 @@ from django.core.exceptions import ValidationError
 
 from dataflow.models import DataField
 
-
-from .config import data_table
 from ..services.validation import validate_field_value, validate_record_values
 
 

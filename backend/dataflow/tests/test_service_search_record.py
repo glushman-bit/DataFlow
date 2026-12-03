@@ -1,4 +1,4 @@
-from dataflow.models import DataRecord, DataField, FieldType
+from dataflow.models import DataField, DataRecord, FieldType
 from dataflow.tests.test_views_datarecord import DataRecordViewSetTests
 
 
@@ -15,9 +15,7 @@ class TestSearchRecords(DataRecordViewSetTests):
             },
         )
 
-        response = self.client.get(
-            f"/api/tables/{self.table.id}/records/?search=ромашка"
-        )
+        response = self.client.get(f"/api/tables/{self.table.id}/records/?search=ромашка")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 1)
@@ -39,9 +37,7 @@ class TestSearchRecords(DataRecordViewSetTests):
 
     def test_search_records_without_matches(self):
         """Поиск записей при несовпадении."""
-        response = self.client.get(
-            f"/api/tables/{self.table.id}/records/?search=Несуществующая"
-        )
+        response = self.client.get(f"/api/tables/{self.table.id}/records/?search=Несуществующая")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 0)

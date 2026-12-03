@@ -1,6 +1,5 @@
 import pytest
 
-from .config import data_table, data_field
 from ..models import DataField, DataTable
 from ..serializers import DataFieldSerializer
 

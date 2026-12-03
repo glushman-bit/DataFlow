@@ -14,11 +14,7 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
 
         self.assertEqual(response.status_code, 200)
 
-        emails = [
-            record["values"]["email"]
-            for record in response.data
-            if record["values"].get("email") is not None
-        ]
+        emails = [record["values"]["email"] for record in response.data if record["values"].get("email") is not None]
 
         self.assertEqual(
             emails,
@@ -28,7 +24,6 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
                 "user@example.com",
             ],
         )
-
 
     def test_order_records_by_email_descending(self):
         """Проверяет сортировку email по убыванию."""
@@ -40,11 +35,7 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
 
         self.assertEqual(response.status_code, 200)
 
-        emails = [
-            record["values"]["email"]
-            for record in response.data
-            if record["values"].get("email") is not None
-        ]
+        emails = [record["values"]["email"] for record in response.data if record["values"].get("email") is not None]
 
         self.assertEqual(
             emails,
@@ -54,7 +45,6 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
                 "admin@example.com",
             ],
         )
-
 
     def test_order_records_by_phone_ascending(self):
         """Проверяет сортировку телефонов по возрастанию."""
@@ -66,11 +56,7 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
 
         self.assertEqual(response.status_code, 200)
 
-        phones = [
-            record["values"]["phone"]
-            for record in response.data
-            if record["values"].get("phone") is not None
-        ]
+        phones = [record["values"]["phone"] for record in response.data if record["values"].get("phone") is not None]
 
         self.assertEqual(
             phones,
@@ -80,7 +66,6 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
                 "+79990000003",
             ],
         )
-
 
     def test_order_records_by_phone_descending(self):
         """Проверяет сортировку телефонов по убыванию."""
@@ -92,11 +77,7 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
 
         self.assertEqual(response.status_code, 200)
 
-        phones = [
-            record["values"]["phone"]
-            for record in response.data
-            if record["values"].get("phone") is not None
-        ]
+        phones = [record["values"]["phone"] for record in response.data if record["values"].get("phone") is not None]
 
         self.assertEqual(
             phones,
@@ -107,7 +88,6 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
             ],
         )
 
-
     def test_order_records_by_url_ascending(self):
         """Тест сортировки URL по возрастанию."""
         response = self.client.get(
@@ -117,11 +97,7 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
 
         self.assertEqual(response.status_code, 200)
 
-        urls = [
-            record["values"]["url"]
-            for record in response.data
-            if "url" in record["values"]
-        ]
+        urls = [record["values"]["url"] for record in response.data if "url" in record["values"]]
 
         self.assertEqual(
             urls,
@@ -132,7 +108,6 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
             ],
         )
 
-
     def test_order_records_by_url_descending(self):
         """Тест сортировки URL по убыванию."""
         response = self.client.get(
@@ -142,11 +117,7 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
 
         self.assertEqual(response.status_code, 200)
 
-        urls = [
-            record["values"]["url"]
-            for record in response.data
-            if "url" in record["values"]
-        ]
+        urls = [record["values"]["url"] for record in response.data if "url" in record["values"]]
 
         self.assertEqual(
             urls,

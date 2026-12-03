@@ -1,19 +1,19 @@
 from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from dataflow.models import DataTable, DataField, DataRecord
+from dataflow.models import DataField, DataRecord, DataTable
 from dataflow.serializers import (
-    DataTableSerializer,
     DataFieldSerializer,
     DataRecordSerializer,
+    DataTableSerializer,
 )
+
 from .services.deadlines import get_overdue_records
+from .services.filters import filter_records
 from .services.ordering import order_records
 from .services.search import search_records
-from .services.filters import filter_records
 
 
 class DataTableViewSet(viewsets.ModelViewSet):
@@ -48,18 +48,11 @@ class DataFieldViewSet(viewsets.ModelViewSet):
         if getattr(self, "swagger_fake_view", False):
             return DataField.objects.none()
 
-        return DataField.objects.filter(
-            table_id=self.kwargs['table_id'],
-            table__owner=self.request.user
-        )
+        return DataField.objects.filter(table_id=self.kwargs["table_id"], table__owner=self.request.user)
 
     def perform_create(self, serializer):
         """Создаёт поле в таблице текущего пользователя."""
-        table = get_object_or_404(
-            DataTable,
-            pk=self.kwargs['table_id'],
-            owner=self.request.user
-        )
+        table = get_object_or_404(DataTable, pk=self.kwargs["table_id"], owner=self.request.user)
 
         serializer.save(table=table)
 
@@ -69,11 +62,7 @@ class DataFieldViewSet(viewsets.ModelViewSet):
         context = super().get_serializer_context()
 
         if not getattr(self, "swagger_fake_view", False):
-            context['table'] = get_object_or_404(
-                DataTable,
-                pk=self.kwargs['table_id'],
-                owner=self.request.user
-            )
+            context["table"] = get_object_or_404(DataTable, pk=self.kwargs["table_id"], owner=self.request.user)
 
         return context
 
@@ -91,20 +80,19 @@ class DataRecordViewSet(viewsets.ModelViewSet):
             return DataRecord.objects.none()
 
         queryset = DataRecord.objects.filter(
-            table_id=self.kwargs['table_id'],
+            table_id=self.kwargs["table_id"],
             table__owner=self.request.user,
         )
 
         table = get_object_or_404(
             DataTable,
-            pk=self.kwargs['table_id'],
+            pk=self.kwargs["table_id"],
             owner=self.request.user,
         )
 
         search_query = self.request.query_params.get("search")
 
         if search_query is not None:
-
             queryset = search_records(
                 queryset,
                 table,
@@ -114,7 +102,6 @@ class DataRecordViewSet(viewsets.ModelViewSet):
         filter_params = self.request.query_params
 
         if any(key.startswith("filter[") for key in filter_params):
-
             queryset = filter_records(
                 queryset,
                 table,
@@ -133,39 +120,35 @@ class DataRecordViewSet(viewsets.ModelViewSet):
 
     def get_serializer_context(self):
         """Передаёт таблицу и HTTP-запрос в сериализатор."""
-        context = super().get_serializer_context()  # get_serializer_context() передаёт сериализатору таблицу, чтобы тот мог проверить значения относительно её полей.
-                                                    # request уже автоматически передаётся стандартным методом DRF get_serializer_context().
+        context = super().get_serializer_context()
+        # get_serializer_context() передаёт сериализатору таблицу, чтобы тот мог проверить значения
+        # относительно её полей.
+        # request уже автоматически передаётся стандартным методом DRF get_serializer_context().
 
         if getattr(self, "swagger_fake_view", False):
             return context
 
-        context["table"] = get_object_or_404(
-            DataTable,
-            pk=self.kwargs['table_id'],
-            owner=self.request.user
-        )
+        context["table"] = get_object_or_404(DataTable, pk=self.kwargs["table_id"], owner=self.request.user)
 
         return context
 
     def overdue(self, request, *args, **kwargs):
         """Возвращает просроченные записи таблицы."""
 
-        table = get_object_or_404(
-            DataTable,
-            pk=self.kwargs['table_id'],
-            owner=self.request.user
-        )
+        table = get_object_or_404(DataTable, pk=self.kwargs["table_id"], owner=self.request.user)
 
         overdue_records = get_overdue_records(table)
 
         result = []
 
         for item in overdue_records:
-            record_data = self.get_serializer(item['record']).data
+            record_data = self.get_serializer(item["record"]).data
 
-            result.append({
-                **record_data,
-                'overdue_fields': item['overdue_fields'],
-            })
+            result.append(
+                {
+                    **record_data,
+                    "overdue_fields": item["overdue_fields"],
+                }
+            )
 
         return Response(result)

@@ -36,7 +36,7 @@ def test_validate_decimal_places_invalid_settings(decimal_places):
         "NaN",
         "Infinity",
         "-Infinity",
-    ]
+    ],
 )
 def test_validate_decimal_not_finite(value):
     """Проверяет отклонение бесконечных и неопределённых чисел."""
@@ -56,7 +56,7 @@ def test_validate_decimal_not_finite(value):
         {"max": "abc"},
         {"min": "NaN"},
         {"max": "Infinity"},
-    ]
+    ],
 )
 def test_validate_numeric_limits_invalid_settings(settings):
     """Проверяет некорректные настройки числовых ограничений."""

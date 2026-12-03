@@ -1,5 +1,6 @@
-from django.core.exceptions import PermissionDenied
 from decimal import Decimal
+
+from django.core.exceptions import PermissionDenied
 
 from dataflow.models import DataRecord, DataTable
 from dataflow.services.validation import validate_record_values
@@ -9,16 +10,13 @@ def create_record(user, table, values):
     """Проверяет права доступа, валидирует и сохраняет запись."""
 
     if table.owner_id != user.pk:
-        raise PermissionDenied(
-            "У вас нет доступа к этой таблице."
-        )
+        raise PermissionDenied("У вас нет доступа к этой таблице.")
 
     validated_values = validate_record_values(table, values)
 
     # Подготавливаем значения для сохранения в JSONField
     json_values = {
-        name: str(value) if isinstance(value, Decimal) else value
-        for name, value in validated_values.items()
+        name: str(value) if isinstance(value, Decimal) else value for name, value in validated_values.items()
     }
 
     return DataRecord.objects.create(
@@ -54,8 +52,7 @@ def update_record(user, table_id, record_id, values):
     validated_values = validate_record_values(table, values)
 
     json_values = {
-        name: str(value) if isinstance(value, Decimal) else value
-        for name, value in validated_values.items()
+        name: str(value) if isinstance(value, Decimal) else value for name, value in validated_values.items()
     }
 
     record.values = json_values

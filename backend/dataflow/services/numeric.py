@@ -17,8 +17,8 @@ def validate_integer(field, value):
 
         return validate_numeric_limits(field, result)
 
-    except (ValueError, TypeError, OverflowError):
-        raise ValidationError("Ожидается целое число.")
+    except (ValueError, TypeError, OverflowError) as error:
+        raise ValidationError("Ожидается целое число.") from error
 
 
 def validate_decimal(field, value):
@@ -37,8 +37,8 @@ def validate_decimal(field, value):
 
         return validate_decimal_places(field, result)
 
-    except (InvalidOperation, ValueError, TypeError):
-        raise ValidationError("Ожидается десятичное число.")
+    except (InvalidOperation, ValueError, TypeError) as error:
+        raise ValidationError("Ожидается десятичное число.") from error
 
 
 def validate_numeric_limits(field, value):
@@ -58,8 +58,8 @@ def validate_numeric_limits(field, value):
         try:
             limit = Decimal(str(limit))
 
-        except (InvalidOperation, ValueError, TypeError):
-            raise ValidationError(f"Некорректная настройка {setting}.")
+        except (InvalidOperation, ValueError, TypeError) as error:
+            raise ValidationError(f"Некорректная настройка {setting}.") from error
 
         if not limit.is_finite():
             raise ValidationError(f"Некорректная настройка {setting}.")
@@ -82,18 +82,12 @@ def validate_decimal_places(field, value):
     if decimal_places is None:
         return value
 
-    if (
-        isinstance(decimal_places, bool)
-        or not isinstance(decimal_places, int)
-        or decimal_places < 0
-    ):
+    if isinstance(decimal_places, bool) or not isinstance(decimal_places, int) or decimal_places < 0:
         raise ValidationError("Некорректная настройка decimal_places.")
 
     actual_places = max(0, -value.as_tuple().exponent)
 
     if actual_places > decimal_places:
-        raise ValidationError(
-            f"Допускается не более {decimal_places} знаков после запятой."
-        )
+        raise ValidationError(f"Допускается не более {decimal_places} знаков после запятой.")
 
     return value

@@ -6,7 +6,6 @@ def validate_email_value(field, value):
     """Проверяет адрес электронной почты."""
 
     if value in (None, ""):
-
         if field.required:
             raise ValidationError("Поле обязательно для заполнения.")
 
@@ -20,7 +19,7 @@ def validate_email_value(field, value):
     try:
         validate_email(value)
 
-    except ValidationError:
-        raise ValidationError("Введите корректный адрес электронной почты.")
+    except ValidationError as error:
+        raise ValidationError("Введите корректный адрес электронной почты.") from error
 
     return value

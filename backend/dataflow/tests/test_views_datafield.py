@@ -1,6 +1,6 @@
 from django.contrib.auth import get_user_model
 
-from dataflow.models import DataTable, DataField
+from dataflow.models import DataField, DataTable
 from dataflow.tests.config import DataFieldViewSetTests
 
 
@@ -10,15 +10,12 @@ class DataFieldTestFieldRecord(DataFieldViewSetTests):
     def test_data_field_list_authenticated(self):
         """Проверка получения списка полей."""
 
-        response = self.client.get(
-            f"/api/tables/{self.table.id}/fields/"
-        )
+        response = self.client.get(f"/api/tables/{self.table.id}/fields/")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 1)
         self.assertEqual(response.data[0]["name"], "title")
         self.assertEqual(response.data[0]["label"], "Название")
-
 
     def test_data_field_list_foreign_table(self):
         """Проверка недоступности полей чужой таблицы."""
@@ -40,12 +37,9 @@ class DataFieldTestFieldRecord(DataFieldViewSetTests):
             field_type="decimal",
         )
 
-        response = self.client.get(
-            f"/api/tables/{another_table.id}/fields/"
-        )
+        response = self.client.get(f"/api/tables/{another_table.id}/fields/")
 
         self.assertEqual(response.status_code, 404)
-
 
     def test_data_field_create_authenticated(self):
         """Проверка создания нового поля."""
@@ -74,12 +68,12 @@ class DataFieldTestFieldRecord(DataFieldViewSetTests):
             ).exists()
         )
 
-# """
-# - self.client.post() отправляет POST-запрос. format="json" указывает
-# DRF использовать JSON.
-# - assertTrue(...exists()) проверяет, что поле действительно появилось
-# в базе данных, а не просто вернулось в ответе API.
-# """
+    # """
+    # - self.client.post() отправляет POST-запрос. format="json" указывает
+    # DRF использовать JSON.
+    # - assertTrue(...exists()) проверяет, что поле действительно появилось
+    # в базе данных, а не просто вернулось в ответе API.
+    # """
 
     def test_data_field_update_authenticated(self):
         """Проверка частичного обновления поля."""
@@ -106,32 +100,28 @@ class DataFieldTestFieldRecord(DataFieldViewSetTests):
         self.assertEqual(field.label, "Новое название")
         self.assertTrue(field.required)
 
-# """
-# - self.table.fields.get(...) — получаем поле через обратную связь
-# related_name="fields".
-# - refresh_from_db() — обновляем объект из базы, чтобы проверить именно
-# сохранённые изменения, а не локальное состояние Python-объекта.
-# """
+    # """
+    # - self.table.fields.get(...) — получаем поле через обратную связь
+    # related_name="fields".
+    # - refresh_from_db() — обновляем объект из базы, чтобы проверить именно
+    # сохранённые изменения, а не локальное состояние Python-объекта.
+    # """
 
     def test_data_field_delete_authenticated(self):
         """Проверка удаления поля."""
 
         field = self.table.fields.get(name="title")
 
-        response = self.client.delete(
-            f"/api/tables/{self.table.id}/fields/{field.id}/"
-        )
+        response = self.client.delete(f"/api/tables/{self.table.id}/fields/{field.id}/")
 
         self.assertEqual(response.status_code, 204)
 
-        self.assertFalse(
-            DataField.objects.filter(pk=field.id).exists()
-        )
+        self.assertFalse(DataField.objects.filter(pk=field.id).exists())
 
-# """
-# - API вернул 204 No Content — запрос выполнен успешно, тело ответа отсутствует.
-# - assertFalse(...exists()) — поля действительно больше нет в базе.
-# """
+    # """
+    # - API вернул 204 No Content — запрос выполнен успешно, тело ответа отсутствует.
+    # - assertFalse(...exists()) — поля действительно больше нет в базе.
+    # """
 
     def test_data_field_create_invalid_settings(self):
         """Проверка отклонения поля с некорректными настройками."""

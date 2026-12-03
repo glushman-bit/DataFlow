@@ -19,7 +19,7 @@ def validate_url_value(field, value):
 
     try:
         validator(value)
-    except ValidationError:
-        raise ValidationError("Введите корректную ссылку.")
+    except ValidationError as error:
+        raise ValidationError("Введите корректную ссылку.") from error
 
     return value

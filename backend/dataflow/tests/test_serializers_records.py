@@ -4,8 +4,8 @@ import pytest
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
-from dataflow.serializers import DataTableSerializer, DataFieldSerializer, DataRecordSerializer
-from .config import data_table
+from dataflow.serializers import DataFieldSerializer, DataRecordSerializer, DataTableSerializer
+
 from ..models import DataRecord
 
 
@@ -122,6 +122,7 @@ def test_data_record_serializer_create(data_table):
     assert record.values["quantity"] == 10
     assert record.values["price"] == "1500.50"
 
+
 """
 В отличие от предыдущих сериализаторов, DataRecordSerializer использует context.
 - table — таблица, в которую добавляем запись.
@@ -191,6 +192,7 @@ def test_data_record_serializer_without_request(data_table):
 
     with pytest.raises(serializers.ValidationError):
         serializer.save()
+
 
 """
 - Данные корректны — is_valid() возвращает True.
@@ -268,6 +270,7 @@ def test_data_record_serializer_patch_merge(data_table):
     assert updated_record.values["title"] == "Обновлённая заявка"
     assert updated_record.values["quantity"] == 5
     assert updated_record.values["price"] == "1000.00"
+
 
 """
 - partial=True включает режим частичного обновления.

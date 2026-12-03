@@ -1,8 +1,7 @@
 import pytest
 
-from dataflow.models import DataRecord, DataField
-from dataflow.serializers import DataRecordSerializer, DataFieldSerializer
-from .config import data_table, data_field
+from dataflow.models import DataField, DataRecord
+from dataflow.serializers import DataFieldSerializer, DataRecordSerializer
 
 
 @pytest.mark.django_db
@@ -178,7 +177,7 @@ def test_data_record_serializer_put_requires_all_fields(data_table):
         ("date", 123),
         ("date", "2026-02-30"),
         ("datetime", "не дата"),
-    ]
+    ],
 )
 def test_data_field_serializer_invalid_min_value(field_tipe, value):
     """Проверка отклонения некорректного минимального ограничения."""
@@ -206,15 +205,12 @@ def test_data_field_serializer_invalid_min_value(field_tipe, value):
         # Некорректные ограничения длины.
         ("text", {"min_length": -1}),
         ("text", {"max_length": True}),
-
         # Минимальная длина больше максимальной.
         ("text", {"min_length": 20, "max_length": 10}),
-
         # Некорректное количество знаков после запятой.
         ("decimal", {"decimal_places": True}),
         ("decimal", {"decimal_places": -1}),
         ("decimal", {"decimal_places": 1.5}),
-
         # Некорректный auto_now.
         ("date", {"auto_now": "true"}),
         ("datetime", {"auto_now": 1}),

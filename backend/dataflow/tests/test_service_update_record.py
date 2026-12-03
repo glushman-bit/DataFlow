@@ -4,7 +4,6 @@ from django.core.exceptions import ValidationError
 
 from dataflow.models import DataRecord, DataTable
 
-from .config import data_table
 from ..services.records import update_record
 
 

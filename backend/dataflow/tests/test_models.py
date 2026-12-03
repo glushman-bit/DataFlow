@@ -1,27 +1,21 @@
 import pytest
 from django.contrib.auth import get_user_model
-from django.db import transaction, IntegrityError
+from django.db import IntegrityError, transaction
 
-from dataflow.models import DataTable, DataField, DataRecord
+from dataflow.models import DataField, DataRecord, DataTable
 
 User = get_user_model()
 
 
-@pytest.mark.django_db        # разрешает тесту обращаться к базе данных.
+@pytest.mark.django_db  # разрешает тесту обращаться к базе данных.
 def test_create_data_table():
     """Проверяет создание пользовательской таблицы."""
 
-    user = User.objects.create_user(
-        username='Ivan',
-        password='test-password'
-    )
-    table = DataTable.objects.create(
-        owner=user,
-        name='Заявки'
-    )
+    user = User.objects.create_user(username="Ivan", password="test-password")
+    table = DataTable.objects.create(owner=user, name="Заявки")
 
     assert table.pk is not None
-    assert table.name == 'Заявки'
+    assert table.name == "Заявки"
     assert table.owner == user
     assert table.settings == {}
 
@@ -30,36 +24,27 @@ def test_create_data_table():
 def test_data_table_name_unique_per_owner():
     """Один пользователь не может создать две таблицы с одинаковым именем."""
 
-    user = User.objects.create_user(
-        username='Ivan',
-        password='test-password'
-    )
+    user = User.objects.create_user(username="Ivan", password="test-password")
 
-    DataTable.objects.create(owner=user, name='Заявки')
+    DataTable.objects.create(owner=user, name="Заявки")
 
     with pytest.raises(IntegrityError):
         with transaction.atomic():
             # transaction.atomic() - При нарушении ограничения PostgreSQL
             # выбрасывает IntegrityError. Вложенная транзакция позволяет
             # перехватить ошибку, не нарушая работу внешней транзакции теста.
-            DataTable.objects.create(owner=user, name='Заявки')
+            DataTable.objects.create(owner=user, name="Заявки")
 
 
 @pytest.mark.django_db
 def test_different_users_can_have_tables_with_same_name():
     """Разные пользователи могут иметь таблицы с одинаковыми именами."""
 
-    user1 = User.objects.create_user(
-        username='Ivan',
-        password='test-password'
-    )
-    user2 = User.objects.create_user(
-        username='Alex',
-        password='test-password'
-    )
+    user1 = User.objects.create_user(username="Ivan", password="test-password")
+    user2 = User.objects.create_user(username="Alex", password="test-password")
 
-    table1 = DataTable.objects.create(owner=user1, name='Заявки')
-    table2 = DataTable.objects.create(owner=user2, name='Заявки')
+    table1 = DataTable.objects.create(owner=user1, name="Заявки")
+    table2 = DataTable.objects.create(owner=user2, name="Заявки")
 
     assert table1.pk != table2.pk
     assert table1.name == table2.name
@@ -101,27 +86,13 @@ def test_create_data_field():
 def test_data_field_name_unique_per_table():
     """Имена полей должны быть уникальными внутри таблицы."""
 
-    user = User.objects.create_user(
-        username='Ivan',
-        password='test-password'
-    )
-    table = DataTable.objects.create(
-        owner=user,
-        name='Заявки'
-    )
-    DataField.objects.create(
-        table=table,
-        name='title',
-        label='Название'
-    )
+    user = User.objects.create_user(username="Ivan", password="test-password")
+    table = DataTable.objects.create(owner=user, name="Заявки")
+    DataField.objects.create(table=table, name="title", label="Название")
 
     with pytest.raises(IntegrityError):
         with transaction.atomic():
-            DataField.objects.create(
-                table=table,
-                name='title',
-                label='Другое название'
-            )
+            DataField.objects.create(table=table, name="title", label="Другое название")
 
 
 @pytest.mark.django_db

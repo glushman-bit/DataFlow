@@ -1,28 +1,21 @@
-from decimal import Decimal, InvalidOperation
-
-from rest_framework.exceptions import ValidationError
+from datetime import date, datetime
+from datetime import timezone as datetime_timezone
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-
-from dataflow.models import FieldType
-from django.db.models import DecimalField, DateField, DateTimeField
-
-from datetime import date, datetime, timezone as datetime_timezone
-
-from dataflow.services.validation import validate_field_value
-
+from django.db.models import DateField, DateTimeField, DecimalField
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast
+from rest_framework.exceptions import ValidationError
 
+from dataflow.models import FieldType
+from dataflow.services.validation import validate_field_value
 
 
 def filter_records(queryset, table, query_params):
     """Фильтрует записи по параметрам запроса."""
 
     filter_params = {
-        key: value
-        for key, value in query_params.items()
-        if key.startswith("filter[") and key.endswith("]")
+        key: value for key, value in query_params.items() if key.startswith("filter[") and key.endswith("]")
     }
 
     if not filter_params:
@@ -39,53 +32,29 @@ def filter_records(queryset, table, query_params):
     for param, value in filter_params.items():
         filter_expression = param[7:-1]
 
-        
-
         if "__" not in filter_expression:
-            raise ValidationError({
-                param: "Необходимо указать поле и оператор фильтрации."
-            })
+            raise ValidationError({param: "Необходимо указать поле и оператор фильтрации."})
 
         field_name, operator = filter_expression.rsplit("__", 1)
 
         field = table.fields.filter(name=field_name).first()
 
         if field is None:
-            raise ValidationError({
-                param: f"Поле «{field_name}» не существует."
-            })
+            raise ValidationError({param: f"Поле «{field_name}» не существует."})
 
         supported_operators = {"eq", "gt", "gte", "lt", "lte", "contains"}
 
-        if (
-            field.field_type in {FieldType.INTEGER, FieldType.DECIMAL}
-            and operator == "contains"
-        ):
-            raise ValidationError({
-                param: "Для числовых полей оператор contains не поддерживается."
-            })
+        if field.field_type in {FieldType.INTEGER, FieldType.DECIMAL} and operator == "contains":
+            raise ValidationError({param: "Для числовых полей оператор contains не поддерживается."})
 
         if operator not in supported_operators:
-            raise ValidationError({
-                param: f"Оператор «{operator}» пока не поддерживается."
-            })
+            raise ValidationError({param: f"Оператор «{operator}» пока не поддерживается."})
 
-        if field.field_type == FieldType.INTEGER:
+        if field.field_type in {FieldType.INTEGER, FieldType.DECIMAL}:
             try:
-                value = int(value)
-            except (TypeError, ValueError):
-                raise ValidationError({
-                    param: "Ожидается целое число."
-                })
-
-        elif field.field_type == FieldType.DECIMAL:
-
-            try:
-                value = Decimal(value)
-            except (TypeError, ValueError,InvalidOperation):
-                raise ValidationError({
-                    param: "Ожидается десятичное число."
-                })
+                value = validate_field_value(field, value)
+            except DjangoValidationError as error:
+                raise ValidationError({param: error.messages}) from error
 
         elif field.field_type in {
             FieldType.TEXT,
@@ -94,37 +63,27 @@ def filter_records(queryset, table, query_params):
             FieldType.URL,
         }:
             if operator == "eq":
-                queryset = queryset.filter(
-                    **{f"values__{field_name}": value}
-                )
+                queryset = queryset.filter(**{f"values__{field_name}": value})
 
             elif operator == "contains":
-                queryset = queryset.filter(
-                    **{f"values__{field_name}__icontains": value}
-                )
+                queryset = queryset.filter(**{f"values__{field_name}__icontains": value})
 
             else:
-                raise ValidationError({
-                    param: "Для текстовых полей поддерживается только оператор contains."
-                })
+                raise ValidationError({param: "Для текстовых полей поддерживается только оператор contains."})
 
             continue
 
         # Ветка обработки поля Date
         elif field.field_type == FieldType.DATE:
             if operator not in {"eq", "gt", "gte", "lt", "lte"}:
-                raise ValidationError({
-                    param: "Для полей даты поддерживаются операторы eq, gt, gte, lt и lte."
-                })
+                raise ValidationError({param: "Для полей даты поддерживаются операторы eq, gt, gte, lt и lte."})
 
             try:
                 value = validate_field_value(field, value)
                 value = date.fromisoformat(value)
 
             except DjangoValidationError as error:
-                raise ValidationError({
-                    param: error.messages
-                })
+                raise ValidationError({param: error.messages}) from error
 
             annotation_name = f"_date_filter_{field_name}"
 
@@ -137,25 +96,16 @@ def filter_records(queryset, table, query_params):
                 }
             )
 
-            queryset = queryset.filter(
-                **{
-                    f"{annotation_name}{lookup[operator]}": value
-                }
-            )
+            queryset = queryset.filter(**{f"{annotation_name}{lookup[operator]}": value})
 
             continue
-
-
 
         # Ветка обработки поля Datetime
         elif field.field_type == FieldType.DATETIME:
             if operator not in {"eq", "gt", "gte", "lt", "lte"}:
-                raise ValidationError({
-                    param: (
-                        "Для полей даты и времени поддерживаются "
-                        "операторы eq, gt, gte, lt и lte."
-                    )
-                })
+                raise ValidationError(
+                    {param: ("Для полей даты и времени поддерживаются операторы eq, gt, gte, lt и lte.")}
+                )
 
             try:
                 value = validate_field_value(field, value)
@@ -165,14 +115,10 @@ def filter_records(queryset, table, query_params):
                     value = value.replace(tzinfo=datetime_timezone.utc)
 
             except DjangoValidationError as error:
-                raise ValidationError({
-                    param: error.messages
-                })
+                raise ValidationError({param: error.messages}) from error
 
-            except (ValueError, TypeError):
-                raise ValidationError({
-                    param: "Ожидается дата и время в формате ISO."
-                })
+            except (ValueError, TypeError) as error:
+                raise ValidationError({param: "Ожидается дата и время в формате ISO."}) from error
 
             annotation_name = f"_datetime_filter_{field_name}"
 
@@ -185,11 +131,7 @@ def filter_records(queryset, table, query_params):
                 }
             )
 
-            queryset = queryset.filter(
-                **{
-                    f"{annotation_name}{lookup[operator]}": value
-                }
-            )
+            queryset = queryset.filter(**{f"{annotation_name}{lookup[operator]}": value})
 
             continue
 
@@ -201,25 +143,27 @@ def filter_records(queryset, table, query_params):
         # Ветка обработки поля Boolean
         elif field.field_type == FieldType.BOOLEAN:
             if operator != "eq":
-                raise ValidationError({
-                    param: "Для логических полей поддерживается только оператор eq."
-                })
+                raise ValidationError({param: "Для логических полей поддерживается только оператор eq."})
 
-            if value.lower() == "true":
+            if not isinstance(value, str):
+                raise ValidationError({param: "Ожидается логическое значение true или false."})
+
+            value = value.lower()
+
+            if value == "true":
                 value = True
-            elif value.lower() == "false":
+            elif value == "false":
                 value = False
             else:
-                raise ValidationError({
-                    param: "Ожидается логическое значение true или false."
-                })
+                raise ValidationError({param: "Ожидается логическое значение true или false."})
 
-            value = validate_field_value(field, value)
+            try:
+                value = validate_field_value(field, value)
+            except DjangoValidationError as error:
+                raise ValidationError({param: error.messages}) from error
 
         else:
-            raise ValidationError({
-                param: "Оператор eq пока поддерживается только для числовых полей."
-            })
+            raise ValidationError({param: "Оператор eq пока поддерживается только для числовых полей."})
 
         if field.field_type == FieldType.DECIMAL:
             annotation_name = f"_decimal_filter_{field_name}"
@@ -233,14 +177,9 @@ def filter_records(queryset, table, query_params):
                 }
             )
 
-            queryset = queryset.filter(
-                **{f"{annotation_name}{lookup[operator]}": value}
-            )
-
+            queryset = queryset.filter(**{f"{annotation_name}{lookup[operator]}": value})
 
         else:
-            queryset = queryset.filter(
-                **{f"values__{field_name}{lookup[operator]}": value}
-            )
+            queryset = queryset.filter(**{f"values__{field_name}{lookup[operator]}": value})
 
     return queryset

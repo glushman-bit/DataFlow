@@ -10,8 +10,8 @@ def get_overdue_records(table):
         field
         for field in table.fields.all()
         if (
-            field.field_type in ('date', 'datetime')
-            and (field.settings or {}).get('deadline', {}).get('enabled') is True
+            field.field_type in ("date", "datetime")
+            and (field.settings or {}).get("deadline", {}).get("enabled") is True
         )
     ]
 
@@ -33,7 +33,7 @@ def get_overdue_records(table):
                 continue
 
             try:
-                if field.field_type == 'date':
+                if field.field_type == "date":
                     field_value = date.fromisoformat(value)
                     is_overdue = field_value < today
 
@@ -48,20 +48,24 @@ def get_overdue_records(table):
 
                     is_overdue = field_value < now
 
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 continue
 
             if is_overdue:
-                overdue_fields.append({
-                    'name': field.name,
-                    'label': field.label,
-                    'value': value,
-                })
+                overdue_fields.append(
+                    {
+                        "name": field.name,
+                        "label": field.label,
+                        "value": value,
+                    }
+                )
 
         if overdue_fields:
-            overdue_records.append({
-                'record': record,
-                'overdue_fields': overdue_fields,
-            })
+            overdue_records.append(
+                {
+                    "record": record,
+                    "overdue_fields": overdue_fields,
+                }
+            )
 
     return overdue_records

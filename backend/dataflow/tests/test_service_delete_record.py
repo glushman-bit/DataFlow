@@ -3,7 +3,6 @@ from django.contrib.auth import get_user_model
 
 from dataflow.models import DataRecord, DataTable
 from dataflow.services.records import delete_record
-from .config import data_table
 
 
 @pytest.mark.django_db

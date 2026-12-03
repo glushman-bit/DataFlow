@@ -1,8 +1,6 @@
 from django.contrib.auth import get_user_model
 
-from dataflow.models import DataRecord, DataField, DataTable, FieldType
-from rest_framework.test import APITestCase
-
+from dataflow.models import DataRecord, DataTable
 from dataflow.tests.config import DataRecordViewSetTests
 
 
@@ -12,9 +10,7 @@ class DataRecordTest(DataRecordViewSetTests):
     def test_data_record_list_authenticated(self):
         """Проверка получения списка записей."""
 
-        response = self.client.get(
-            f"/api/tables/{self.table.id}/records/"
-        )
+        response = self.client.get(f"/api/tables/{self.table.id}/records/")
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 1)
@@ -135,15 +131,11 @@ class DataRecordTest(DataRecordViewSetTests):
     def test_data_record_delete_authenticated(self):
         """Проверка удаления записи."""
 
-        response = self.client.delete(
-            f"/api/tables/{self.table.id}/records/{self.record.id}/"
-        )
+        response = self.client.delete(f"/api/tables/{self.table.id}/records/{self.record.id}/")
 
         self.assertEqual(response.status_code, 204)
 
-        self.assertFalse(
-            DataRecord.objects.filter(pk=self.record.id).exists()
-        )
+        self.assertFalse(DataRecord.objects.filter(pk=self.record.id).exists())
 
     def test_data_record_list_foreign_table(self):
         """Проверка доступа к записям чужой таблицы."""
@@ -164,9 +156,7 @@ class DataRecordTest(DataRecordViewSetTests):
             values={"title": "Чужая заявка"},
         )
 
-        response = self.client.get(
-            f"/api/tables/{another_table.id}/records/"
-        )
+        response = self.client.get(f"/api/tables/{another_table.id}/records/")
 
         self.assertEqual(response.status_code, 404)
 
@@ -191,9 +181,7 @@ class DataRecordTest(DataRecordViewSetTests):
             },
         )
 
-        response = self.client.get(
-            f"/api/tables/{self.table.id}/records/{foreign_record.id}/"
-        )
+        response = self.client.get(f"/api/tables/{self.table.id}/records/{foreign_record.id}/")
 
         self.assertEqual(response.status_code, 404)
 
@@ -202,9 +190,7 @@ class DataRecordTest(DataRecordViewSetTests):
 
         self.client.force_authenticate(user=None)
 
-        response = self.client.get(
-            f"/api/tables/{self.table.id}/records/"
-        )
+        response = self.client.get(f"/api/tables/{self.table.id}/records/")
 
         self.assertEqual(response.status_code, 401)
 
@@ -260,13 +246,8 @@ class DataRecordTest(DataRecordViewSetTests):
 
         self.client.force_authenticate(user=None)
 
-        response = self.client.delete(
-            f"/api/tables/{self.table.id}/records/{self.record.id}/"
-        )
+        response = self.client.delete(f"/api/tables/{self.table.id}/records/{self.record.id}/")
 
         self.assertEqual(response.status_code, 401)
 
-        self.assertTrue(
-            DataRecord.objects.filter(pk=self.record.id).exists()
-        )
-
+        self.assertTrue(DataRecord.objects.filter(pk=self.record.id).exists())

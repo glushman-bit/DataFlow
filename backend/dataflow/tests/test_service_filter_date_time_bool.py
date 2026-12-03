@@ -1,8 +1,4 @@
-from django.db.models import DateTimeField
-from django.db.models.fields.json import KeyTextTransform
-from django.db.models.functions import Cast
-
-from dataflow.models import DataRecord, DataField, FieldType
+from dataflow.models import DataField, DataRecord, FieldType
 from dataflow.tests.test_views_datarecord import DataRecordViewSetTests
 
 
@@ -128,10 +124,7 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 2)
 
-        dates = {
-            record["values"]["created_date"]
-            for record in response.data
-        }
+        dates = {record["values"]["created_date"] for record in response.data}
 
         self.assertEqual(dates, {"2026-01-15", "2026-01-20"})
 
@@ -159,10 +152,7 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 2)
 
-        dates = {
-            record["values"]["created_date"]
-            for record in response.data
-        }
+        dates = {record["values"]["created_date"] for record in response.data}
 
         self.assertEqual(dates, {"2026-01-10", "2026-01-15"})
 
@@ -261,10 +251,7 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
 
     def test_filter_boolean_by_false(self):
         """Тест фильтрация при ложном значении."""
-        response = self.client.get(
-            f"/api/tables/{self.table.id}/records/",
-            {"filter[is_completed__eq]": "false"}
-        )
+        response = self.client.get(f"/api/tables/{self.table.id}/records/", {"filter[is_completed__eq]": "false"})
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(len(response.data), 1)

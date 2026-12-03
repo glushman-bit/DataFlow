@@ -32,7 +32,6 @@ class DataFieldTestFieldName(DataFieldViewSetTests):
             ).exists()
         )
 
-
     def test_data_field_create_duplicate_name(self):
         """Проверка запрета повторного технического имени."""
 
@@ -58,7 +57,6 @@ class DataFieldTestFieldName(DataFieldViewSetTests):
             1,
         )
 
-
     def test_data_field_create_duplicate_label(self):
         """Проверка запрета повторного отображаемого названия."""
 
@@ -83,7 +81,6 @@ class DataFieldTestFieldName(DataFieldViewSetTests):
             DataField.objects.filter(table=self.table).count(),
             1,
         )
-
 
     def test_data_field_update_duplicate_label(self):
         """Проверка запрета повторного отображаемого названия при обновлении."""
@@ -113,7 +110,6 @@ class DataFieldTestFieldName(DataFieldViewSetTests):
         field.refresh_from_db()
         self.assertEqual(field.label, "Название")
 
-
     def test_data_field_update_duplicate_name(self):
         """Проверка запрета повторного технического имени при обновлении."""
 
@@ -142,7 +138,6 @@ class DataFieldTestFieldName(DataFieldViewSetTests):
         field.refresh_from_db()
         self.assertEqual(field.name, "title")
 
-
     def test_data_field_update_without_changing_names(self):
         """Проверка обновления поля без изменения его имён."""
 
@@ -164,7 +159,6 @@ class DataFieldTestFieldName(DataFieldViewSetTests):
         self.assertEqual(response.data["label"], "Название")
         self.assertTrue(response.data["required"])
         self.assertEqual(response.data["order"], 5)
-
 
     def test_data_field_create_label_strips_whitespace(self):
         """Проверка удаления пробелов по краям отображаемого названия."""

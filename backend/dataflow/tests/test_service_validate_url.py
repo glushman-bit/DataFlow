@@ -10,8 +10,7 @@ from dataflow.services.validation import validate_field_value
     [
         ("https://example.com", "https://example.com"),
         ("http://example.com", "http://example.com"),
-        ("https://www.google.com/search?q=test",
-         "https://www.google.com/search?q=test"),
+        ("https://www.google.com/search?q=test", "https://www.google.com/search?q=test"),
         (" https://example.com ", "https://example.com"),
     ],
 )

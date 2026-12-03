@@ -8,11 +8,10 @@ def get_date_setting(value, setting_name):
 
     try:
         return date.fromisoformat(value)
-    except (ValueError, TypeError):
+    except (ValueError, TypeError) as error:
         raise ValidationError(
-            f"Некорректное значение настройки '{setting_name}'. "
-            "Ожидается дата в формате ГГГГ-ММ-ДД."
-        )
+            f"Некорректное значение настройки '{setting_name}'. Ожидается дата в формате ГГГГ-ММ-ДД."
+        ) from error
 
 
 def get_datetime_setting(value, setting_name):
@@ -21,11 +20,10 @@ def get_datetime_setting(value, setting_name):
     try:
         return datetime.fromisoformat(value)
 
-    except (ValueError, TypeError):
+    except (ValueError, TypeError) as error:
         raise ValidationError(
-            f"Некорректное значение настройки '{setting_name}'. "
-            "Ожидается дата и время в формате ISO."
-        )
+            f"Некорректное значение настройки '{setting_name}'. Ожидается дата и время в формате ISO."
+        ) from error
 
 
 def validate_date(field, value):
@@ -34,10 +32,8 @@ def validate_date(field, value):
     try:
         result = date.fromisoformat(value)
 
-    except (ValueError, TypeError):
-        raise ValidationError(
-            "Ожидается дата в формате ГГГГ-ММ-ДД."
-        )
+    except (ValueError, TypeError) as error:
+        raise ValidationError("Ожидается дата в формате ГГГГ-ММ-ДД.") from error
 
     settings = field.settings or {}
 
@@ -46,15 +42,11 @@ def validate_date(field, value):
 
     if min_date:
         if result < get_date_setting(min_date, "min"):
-            raise ValidationError(
-                f"Дата не может быть раньше {min_date}."
-            )
+            raise ValidationError(f"Дата не может быть раньше {min_date}.")
 
     if max_date:
         if result > get_date_setting(max_date, "max"):
-            raise ValidationError(
-                f"Дата не может быть позже {max_date}."
-            )
+            raise ValidationError(f"Дата не может быть позже {max_date}.")
 
     return result.isoformat()
 
@@ -65,10 +57,8 @@ def validate_datetime(field, value):
     try:
         result = datetime.fromisoformat(value)
 
-    except (ValueError, TypeError):
-        raise ValidationError(
-            "Ожидается дата и время в формате ISO."
-        )
+    except (ValueError, TypeError) as error:
+        raise ValidationError("Ожидается дата и время в формате ISO.") from error
 
     settings = field.settings or {}
 
@@ -80,28 +70,21 @@ def validate_datetime(field, value):
 
         if (result.tzinfo is None) != (min_value.tzinfo is None):
             raise ValidationError(
-                "Дата и время и минимальное ограничение "
-                "должны иметь одинаковый формат часового пояса."
+                "Дата и время и минимальное ограничение должны иметь одинаковый формат часового пояса."
             )
 
         if result < min_value:
-            raise ValidationError(
-                f"Дата и время не могут быть раньше {min_datetime}."
-            )
+            raise ValidationError(f"Дата и время не могут быть раньше {min_datetime}.")
 
     if max_datetime:
         max_value = get_datetime_setting(max_datetime, "max")
 
         if (result.tzinfo is None) != (max_value.tzinfo is None):
             raise ValidationError(
-                "Дата и время и максимальное ограничение "
-                "должны иметь одинаковый формат часового пояса."
+                "Дата и время и максимальное ограничение должны иметь одинаковый формат часового пояса."
             )
 
         if result > max_value:
-            raise ValidationError(
-                f"Дата и время не могут быть позже {max_datetime}."
-            )
+            raise ValidationError(f"Дата и время не могут быть позже {max_datetime}.")
 
     return result.isoformat()
-

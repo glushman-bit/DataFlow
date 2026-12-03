@@ -4,15 +4,14 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-
     dependencies = [
-        ('dataflow', '0004_rename_value_datarecord_values'),
+        ("dataflow", "0004_rename_value_datarecord_values"),
     ]
 
     operations = [
         migrations.AddField(
-            model_name='datatable',
-            name='description',
-            field=models.TextField(blank=True, default=''),
+            model_name="datatable",
+            name="description",
+            field=models.TextField(blank=True, default=""),
         ),
     ]

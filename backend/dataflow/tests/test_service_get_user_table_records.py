@@ -1,11 +1,9 @@
 import pytest
 from django.contrib.auth import get_user_model
-from django.core.exceptions import ValidationError
 
-from dataflow.models import DataTable, DataRecord
+from dataflow.models import DataRecord, DataTable
 
-from .config import data_table
-from ..services.records import get_user_table, get_user_records
+from ..services.records import get_user_records, get_user_table
 
 
 @pytest.mark.django_db

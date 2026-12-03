@@ -25,7 +25,5 @@ def validate_phone(field, value):
             phonenumbers.PhoneNumberFormat.E164,
         )
 
-    except phonenumbers.NumberParseException:
-        raise ValidationError(
-            "Введите номер в международном формате, например +79991234567."
-        )
+    except phonenumbers.NumberParseException as error:
+        raise ValidationError("Введите номер в международном формате, например +79991234567.") from error

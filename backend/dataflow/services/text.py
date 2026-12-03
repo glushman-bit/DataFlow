@@ -19,23 +19,13 @@ def validate_text(field, value):
         if limit is None:
             continue
 
-        if (
-            isinstance(limit, bool)
-            or not isinstance(limit, int)
-            or limit < 0
-        ):
-            raise ValidationError(
-                f"Некорректная настройка {setting}."
-            )
+        if isinstance(limit, bool) or not isinstance(limit, int) or limit < 0:
+            raise ValidationError(f"Некорректная настройка {setting}.")
 
     if min_length is not None and len(value) < min_length:
-        raise ValidationError(
-            f"Минимальная длина текста — {min_length} символов."
-        )
+        raise ValidationError(f"Минимальная длина текста — {min_length} символов.")
 
     if max_length is not None and len(value) > max_length:
-        raise ValidationError(
-            f"Максимальная длина текста — {max_length} символов."
-        )
+        raise ValidationError(f"Максимальная длина текста — {max_length} символов.")
 
     return value

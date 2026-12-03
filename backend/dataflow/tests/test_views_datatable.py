@@ -1,5 +1,4 @@
 import pytest
-
 from django.contrib.auth import get_user_model
 from rest_framework.test import APIClient
 
@@ -29,6 +28,7 @@ def test_data_table_list_authenticated():
     assert len(response.data) == 1
     assert response.data[0]["name"] == "Моя таблица"
 
+
 """
 - APIClient() имитирует HTTP-клиент, например Postman.
 - force_authenticate() авторизует пользователя для тестового запроса.
@@ -36,6 +36,7 @@ def test_data_table_list_authenticated():
 - response.status_code проверяет HTTP-статус.
 - response.data содержит данные ответа.
 """
+
 
 @pytest.mark.django_db
 def test_data_table_list_only_own_tables():
@@ -102,12 +103,14 @@ def test_data_table_create_authenticated():
         name="Новая таблица",
     ).exists()
 
+
 """
 - Авторизованный пользователь отправляет POST-запрос.
 - API возвращает 201 Created — таблица успешно создана.
 - Название в ответе соответствует отправленному.
 - Таблица действительно появилась в БД и принадлежит нужному пользователю.
 """
+
 
 @pytest.mark.django_db
 def test_data_table_list_unauthenticated():
@@ -118,6 +121,7 @@ def test_data_table_list_unauthenticated():
     response = client.get("/api/tables/")
 
     assert response.status_code == 401
+
 
 """
 - Создаём клиент без авторизации.
@@ -145,6 +149,7 @@ def test_data_table_create_unauthenticated():
 
     assert response.status_code == 401
     assert not DataTable.objects.filter(name="Чужая таблица").exists()
+
 
 """
 - Неавторизованный пользователь получает 401.
@@ -184,6 +189,7 @@ def test_data_table_update_authenticated():
 
     table.refresh_from_db()
     assert table.name == "Обновлённая таблица"
+
 
 """
 - PATCH позволяет изменить только отдельные поля.
@@ -249,6 +255,7 @@ def test_data_table_delete_authenticated():
     assert response.status_code == 204
     assert not DataTable.objects.filter(pk=table.id).exists()
 
+
 """
 - Пользователь может удалить свою таблицу.
 - API возвращает 204 No Content — запрос выполнен успешно, тело ответа отсутствует.
@@ -281,7 +288,7 @@ def test_data_table_delete_foreign_table():
 
     response = client.delete(f"/api/tables/{table.id}/")
 
-    assert response.status_code == 404   # Чужой пользователь получает 404.
+    assert response.status_code == 404  # Чужой пользователь получает 404.
     assert DataTable.objects.filter(pk=table.id).exists()  # Таблица остаётся в базе данных.
 
 

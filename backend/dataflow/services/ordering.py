@@ -1,11 +1,9 @@
-from django.db.models import DecimalField, IntegerField, DateField, BooleanField, F
+from django.db.models import BooleanField, DateField, DecimalField, F, IntegerField
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast
-
 from rest_framework.exceptions import ValidationError
 
 from dataflow.models import FieldType
-
 
 # IntegerField и DecimalField — для корректной числовой сортировки.
 # KeyTextTransform — для извлечения значения поля из JSON.
@@ -24,16 +22,12 @@ def order_records(queryset, table, ordering):
     field_name = ordering[1:] if descending else ordering
 
     if not field_name:
-        raise ValidationError({
-            "ordering": "Необходимо указать поле для сортировки."
-        })
+        raise ValidationError({"ordering": "Необходимо указать поле для сортировки."})
 
     field = table.fields.filter(name=field_name).first()
 
     if field is None:
-        raise ValidationError({
-            "ordering": f"Поле «{field_name}» не существует."
-        })
+        raise ValidationError({"ordering": f"Поле «{field_name}» не существует."})
 
     annotation_name = "_ordering_value"
 
@@ -78,19 +72,14 @@ def order_records(queryset, table, ordering):
         )
 
     else:
-        queryset = queryset.annotate(
-            **{
-                annotation_name: KeyTextTransform(field_name, "values")
-            }
-        )
+        queryset = queryset.annotate(**{annotation_name: KeyTextTransform(field_name, "values")})
 
     ordering_expression = (
-        F(annotation_name).desc(nulls_last=True)
-        if descending
-        else F(annotation_name).asc(nulls_last=True)
+        F(annotation_name).desc(nulls_last=True) if descending else F(annotation_name).asc(nulls_last=True)
     )
 
     return queryset.order_by(ordering_expression)
+
 
 # Если параметр сортировки не передан — возвращаем записи без изменений.
 # Проверяем наличие - в начале параметра. Например, -quantity означает сортировку по убыванию.

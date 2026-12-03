@@ -3,9 +3,9 @@ from django.core.exceptions import ValidationError
 from .boolean import validate_boolean
 from .date import validate_date, validate_datetime
 from .email import validate_email_value
-from .numeric import validate_integer, validate_decimal
-from .text import validate_text
+from .numeric import validate_decimal, validate_integer
 from .phone import validate_phone
+from .text import validate_text
 from .url import validate_url_value
 
 
@@ -32,10 +32,7 @@ def validate_record_values(table, values):
     for field in fields:
         value = values.get(field.name)
 
-        is_empty = (
-            value is None
-            or (isinstance(value, str) and not value.strip())
-        )
+        is_empty = value is None or (isinstance(value, str) and not value.strip())
 
         if is_empty:
             if field.required:
@@ -48,7 +45,8 @@ def validate_record_values(table, values):
 
         try:
             validated_values[field.name] = validate_field_value(
-                field, value,
+                field,
+                value,
             )
 
         except ValidationError as error:

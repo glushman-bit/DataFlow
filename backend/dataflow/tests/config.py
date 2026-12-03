@@ -1,12 +1,11 @@
 import pytest
 from django.contrib.auth import get_user_model
-
-from dataflow.models import DataTable, DataField, DataRecord, FieldType
 from rest_framework.test import APITestCase
+
+from dataflow.models import DataField, DataRecord, DataTable, FieldType
 
 
 class DataFieldViewSetTests(APITestCase):
-
     def setUp(self):
         """Подготовка данных перед каждым тестом."""
 
@@ -33,7 +32,6 @@ class DataFieldViewSetTests(APITestCase):
 
 
 class DataRecordViewSetTests(APITestCase):
-
     def setUp(self):
         """Подготовка данных перед каждым тестом."""
 
@@ -167,10 +165,7 @@ class TestOrderEmailPhoneUrl(TestOrderRecords):
             values={"email": "admin@example.com"},
         )
 
-        DataRecord.objects.create(
-            table=self.table,
-            values={"email": "info@example.com"}
-        )
+        DataRecord.objects.create(table=self.table, values={"email": "info@example.com"})
 
         DataRecord.objects.create(
             table=self.table,
