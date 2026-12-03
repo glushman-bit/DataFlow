@@ -86,7 +86,7 @@ class DataRecordViewSetTests(APITestCase):
 
 
 class TestOrderRecords(DataRecordViewSetTests):
-    """Класс тестирования фильтрации записей."""
+    """Класс тестирования сортировки записей."""
 
     def setUp(self):
         super().setUp()
@@ -118,6 +118,89 @@ class TestOrderRecords(DataRecordViewSetTests):
         self.record.values["created_at"] = "2026-01-10T10:00:00"
         self.record.values["created_date"] = "2026-01-10"
         self.record.save(update_fields=["values"])
+
+
+class TestOrderIntDecTxtDateBool(TestOrderRecords):
+    """Тестирование сортировки integer, decimal, text, date, datetime, boolean."""
+
+    def setUp(self):
+        super().setUp()
+
+
+class TestOrderEmailPhoneUrl(TestOrderRecords):
+    """Тестирование сортировки email, phone и url."""
+
+    def setUp(self):
+        super().setUp()
+
+        DataField.objects.create(
+            table=self.table,
+            name="email",
+            label="Электронная почта",
+            field_type=FieldType.EMAIL,
+            required=False,
+        )
+
+        DataField.objects.create(
+            table=self.table,
+            name="phone",
+            label="Телефон",
+            field_type=FieldType.PHONE,
+            required=False,
+        )
+
+        DataField.objects.create(
+            table=self.table,
+            name="url",
+            label="Веб-сайт",
+            field_type=FieldType.URL,
+            required=False,
+        )
+
+        DataRecord.objects.create(
+            table=self.table,
+            values={"email": "user@example.com"},
+        )
+
+        DataRecord.objects.create(
+            table=self.table,
+            values={"email": "admin@example.com"},
+        )
+
+        DataRecord.objects.create(
+            table=self.table,
+            values={"email": "info@example.com"}
+        )
+
+        DataRecord.objects.create(
+            table=self.table,
+            values={"phone": "+79990000003"},
+        )
+
+        DataRecord.objects.create(
+            table=self.table,
+            values={"phone": "+79990000001"},
+        )
+
+        DataRecord.objects.create(
+            table=self.table,
+            values={"phone": "+79990000002"},
+        )
+
+        DataRecord.objects.create(
+            table=self.table,
+            values={"url": "https://example.com/c"},
+        )
+
+        DataRecord.objects.create(
+            table=self.table,
+            values={"url": "https://example.com/a"},
+        )
+
+        DataRecord.objects.create(
+            table=self.table,
+            values={"url": "https://example.com/b"},
+        )
 
 
 @pytest.fixture
