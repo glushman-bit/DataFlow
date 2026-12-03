@@ -1,4 +1,4 @@
-from dataflow.tests.config import TestOrderEmailPhoneUrl
+from dataflow.tests.conftest import TestOrderEmailPhoneUrl
 
 
 class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):

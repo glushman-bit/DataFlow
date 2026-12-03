@@ -1,5 +1,5 @@
 from dataflow.models import DataRecord
-from dataflow.tests.config import TestOrderRecords
+from dataflow.tests.conftest import TestOrderRecords
 
 
 class TestOrderRecord(TestOrderRecords):

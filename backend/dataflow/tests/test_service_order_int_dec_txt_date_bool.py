@@ -1,5 +1,5 @@
 from dataflow.models import DataRecord
-from dataflow.tests.config import TestOrderIntDecTxtDateBool
+from dataflow.tests.conftest import TestOrderIntDecTxtDateBool
 
 
 class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):

@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 
 from dataflow.models import DataField, DataTable
-from dataflow.tests.config import DataFieldViewSetTests
+from dataflow.tests.conftest import DataFieldViewSetTests
 
 
 class DataFieldTestFieldRecord(DataFieldViewSetTests):

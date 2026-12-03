@@ -1,5 +1,5 @@
 from dataflow.models import DataField
-from dataflow.tests.config import DataFieldViewSetTests
+from dataflow.tests.conftest import DataFieldViewSetTests
 
 
 class DataFieldTestFieldName(DataFieldViewSetTests):
