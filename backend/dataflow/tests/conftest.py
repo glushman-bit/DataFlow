@@ -1,5 +1,8 @@
+from io import BytesIO
+
 import pytest
 from django.contrib.auth import get_user_model
+from PIL import Image
 from rest_framework.test import APITestCase
 
 from dataflow.models import DataField, DataRecord, DataTable, FieldType
@@ -253,3 +256,15 @@ def data_field():
     }
 
     return data
+
+
+def create_test_image(format="JPEG"):
+    """Создаёт тестовое изображение в памяти."""
+
+    image = Image.new("RGB", (100, 100), color="red")
+    image_file = BytesIO()
+    image.save(image_file, format=format)
+    image_file.seek(0)
+
+    return image_file
+
