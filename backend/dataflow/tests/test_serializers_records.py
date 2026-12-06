@@ -1,12 +1,18 @@
+import json
 from types import SimpleNamespace
 
 import pytest
 from django.contrib.auth import get_user_model
+from django.core.files.storage import default_storage
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.http import QueryDict
 from rest_framework import serializers
 
 from dataflow.serializers import DataFieldSerializer, DataRecordSerializer, DataTableSerializer
+from .conftest import create_test_image
 
-from ..models import DataRecord
+from ..models import DataRecord, DataField
+from ..services.images import save_images
 
 
 @pytest.mark.django_db
@@ -277,3 +283,257 @@ def test_data_record_serializer_patch_merge(data_table):
 - Передаём только title.
 - quantity и price должны сохраниться из старой записи.
 """
+
+@pytest.mark.django_db
+def test_update_record_adds_images_without_removing_existing(data_table):
+    """При обновлении записи новые изображения добавляются к существующим."""
+
+    image_field = DataField.objects.create(
+        table=data_table,
+        name="photos",
+        label="Фотографии",
+        field_type="image",
+    )
+
+    old_image = create_test_image("JPEG")
+    old_file = SimpleUploadedFile(
+        name="old.jpg",
+        content=old_image.getvalue(),
+        content_type="image/jpeg",
+    )
+
+    old_paths = save_images([old_file], image_field.name)
+
+    record = DataRecord.objects.create(
+        table=data_table,
+        values={
+            "title": "Тестовая запись",
+            "quantity": 10,
+            "photos": old_paths,
+        },
+    )
+
+    new_image = create_test_image("JPEG")
+    new_file = SimpleUploadedFile(
+        name="new.jpg",
+        content=new_image.getvalue(),
+        content_type="image/jpeg",
+    )
+
+    serializer = DataRecordSerializer()
+    serializer._image_files = {
+        "photos": [new_file],
+    }
+
+    try:
+        updated_record = serializer.update(
+            record,
+            {
+                "values": record.values.copy(),
+            },
+        )
+
+        image_paths = updated_record.values["photos"]
+
+        assert len(image_paths) == 2
+        assert old_paths[0] in image_paths
+
+        new_paths = [
+            path for path in image_paths
+            if path not in old_paths
+        ]
+
+        assert len(new_paths) == 1
+        assert default_storage.exists(old_paths[0])
+        assert default_storage.exists(new_paths[0])
+
+    finally:
+        for path in record.values.get("photos", []):
+            default_storage.delete(path)
+
+
+@pytest.mark.django_db
+def test_serializer_update_adds_images_from_multipart(data_table):
+    """Сериализатор добавляет новые изображения из multipart-запроса."""
+
+    image_field = DataField.objects.create(
+        table=data_table,
+        name="photos",
+        label="Фотографии",
+        field_type="image",
+    )
+
+    old_image = create_test_image("JPEG")
+    old_file = SimpleUploadedFile(
+        name="old.jpg",
+        content=old_image.getvalue(),
+        content_type="image/jpeg",
+    )
+
+    old_paths = save_images([old_file], image_field.name)
+
+    record = DataRecord.objects.create(
+        table=data_table,
+        values={
+            "title": "Тестовая запись",
+            "quantity": 10,
+            "photos": old_paths,
+        },
+    )
+
+    new_image = create_test_image("JPEG")
+    new_file = SimpleUploadedFile(
+        name="new.jpg",
+        content=new_image.getvalue(),
+        content_type="image/jpeg",
+    )
+
+    data = QueryDict("", mutable=True)
+    data["values"] = json.dumps({
+        "title": "Обновлённая запись",
+    })
+    data.setlist("images_photos", [new_file])
+
+    serializer = DataRecordSerializer(
+        instance=record,
+        data=data,
+        partial=True,
+        context={"table": data_table},
+    )
+
+    try:
+        assert serializer.is_valid(), serializer.errors
+
+        updated_record = serializer.save()
+        image_paths = updated_record.values["photos"]
+
+        assert len(image_paths) == 2
+        assert old_paths[0] in image_paths
+        assert updated_record.values["title"] == "Обновлённая запись"
+
+        new_paths = [
+            path for path in image_paths
+            if path not in old_paths
+        ]
+
+        assert len(new_paths) == 1
+        assert default_storage.exists(old_paths[0])
+        assert default_storage.exists(new_paths[0])
+
+    finally:
+        for path in record.values.get("photos", []):
+            default_storage.delete(path)
+
+
+def test_serializer_create_with_required_image_field(data_table):
+    """Создаёт запись с обязательным изображением через сериализатор."""
+
+    from types import SimpleNamespace
+
+    image_field = DataField.objects.create(
+        table=data_table,
+        name="photos",
+        label="Фотографии",
+        field_type="image",
+        required=True,
+    )
+
+    image = create_test_image("JPEG")
+    uploaded_file = SimpleUploadedFile(
+        name="photo.jpg",
+        content=image.getvalue(),
+        content_type="image/jpeg",
+    )
+
+    data = QueryDict("", mutable=True)
+    data["values"] = json.dumps({
+        "title": "Тестовая запись",
+        "quantity": 10,
+    })
+    data.setlist("images_photos", [uploaded_file])
+
+    request = SimpleNamespace(user=data_table.owner)
+
+    serializer = DataRecordSerializer(
+        data=data,
+        context={
+            "table": data_table,
+            "request": request,
+        },
+    )
+
+    try:
+        assert serializer.is_valid(), serializer.errors
+
+        record = serializer.save()
+
+        image_paths = record.values[image_field.name]
+
+        assert len(image_paths) == 1
+        assert default_storage.exists(image_paths[0])
+
+    finally:
+        if serializer.instance:
+            for path in serializer.instance.values.get(image_field.name, []):
+                default_storage.delete(path)
+
+
+def test_serializer_update_rejects_invalid_image_without_losing_old_images(data_table):
+    """Отклоняет некорректное изображение при PATCH, сохраняя старые файлы."""
+
+    image_field = DataField.objects.create(
+        table=data_table,
+        name="photos",
+        label="Фотографии",
+        field_type="image",
+    )
+
+    old_image = create_test_image("JPEG")
+    old_file = SimpleUploadedFile(
+        name="old_photo.jpg",
+        content=old_image.getvalue(),
+        content_type="image/jpeg",
+    )
+    old_paths = save_images([old_file], image_field.name)
+
+    record = DataRecord.objects.create(
+        table=data_table,
+        values={
+            "title": "Старая запись",
+            "quantity": 10,
+            "photos": old_paths,
+        },
+    )
+
+    invalid_file = SimpleUploadedFile(
+        name="document.jpg",
+        content=b"This is not an image",
+        content_type="image/jpeg",
+    )
+
+    data = QueryDict("", mutable=True)
+    data["values"] = json.dumps({
+        "title": "Обновлённая запись",
+    })
+    data.setlist("images_photos", [invalid_file])
+
+    serializer = DataRecordSerializer(
+        instance=record,
+        data=data,
+        partial=True,
+        context={"table": data_table},
+    )
+
+    try:
+        assert not serializer.is_valid()
+
+        assert "photos" in str(serializer.errors) or "images_photos" in str(serializer.errors)
+
+        assert default_storage.exists(old_paths[0])
+
+        record.refresh_from_db()
+        assert record.values["photos"] == old_paths
+
+    finally:
+        for path in old_paths:
+            default_storage.delete(path)
