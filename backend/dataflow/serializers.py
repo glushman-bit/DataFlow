@@ -4,9 +4,10 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from rest_framework import serializers
+from django.core.exceptions import ValidationError as DjangoValidationError
 
 from dataflow.models import DataField, DataRecord, DataTable
-from dataflow.services.images import save_images
+from dataflow.services.images import save_images, validate_image_file
 from dataflow.services.records import create_record
 from dataflow.services.validation import validate_record_values
 
@@ -259,7 +260,19 @@ class DataRecordSerializer(serializers.ModelSerializer):
         if table is None:
             raise serializers.ValidationError("Не указана таблица для записи.")
 
-        return validate_record_values(table, values)
+        image_files = getattr(self, "_image_files", {})
+
+        provided_image_fields = {
+            field_name
+            for field_name, files in image_files.items()
+            if files
+        }
+
+        return validate_record_values(
+            table,
+            values,
+            provided_image_fields=provided_image_fields,
+        )
 
     def create(self, validated_data):
         """Создание записи."""
@@ -324,7 +337,12 @@ class DataRecordSerializer(serializers.ModelSerializer):
                 **new_values,
             }
 
-        data["values"] = new_values
+        if hasattr(data, "getlist"):
+            data["values"] = json.dumps(new_values)
+
+        else:
+            data["values"] = new_values
+
         self._image_files = self._get_image_files(data)
 
         return super().to_internal_value(data)
@@ -410,6 +428,15 @@ class DataRecordSerializer(serializers.ModelSerializer):
             files = data.getlist(key) if hasattr(data, "getlist") else []
 
             if files:
+                try:
+                    for image in files:
+                        validate_image_file(image)
+
+                except DjangoValidationError as error:
+                    raise serializers.ValidationError({
+                        key: error.messages,
+                    }) from error
+
                 image_files[field_name] = files
 
         return image_files
