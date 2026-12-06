@@ -1,3 +1,4 @@
+import json
 import re
 from datetime import date, datetime
 from decimal import Decimal
@@ -5,6 +6,7 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from dataflow.models import DataField, DataRecord, DataTable
+from dataflow.services.images import save_images
 from dataflow.services.records import create_record
 from dataflow.services.validation import validate_record_values
 
@@ -271,6 +273,7 @@ class DataRecordSerializer(serializers.ModelSerializer):
             table=table,
             user=request.user,
             values=validated_data["values"],
+            image_files=getattr(self, "_image_files", {})
         )
 
     def update(self, instance, validated_data):
@@ -278,8 +281,18 @@ class DataRecordSerializer(serializers.ModelSerializer):
 
         values = validated_data["values"]  # Получаем проверенные значения.
 
+        image_files = getattr(self, "_image_files", {})
+
+        if image_files:
+            for field_name, files in image_files.items():
+                new_paths = save_images(files, field_name)
+                current_paths = instance.values.get(field_name, [])
+
+                values[field_name] = current_paths + new_paths
+
         json_values = {
-            name: str(value) if isinstance(value, Decimal) else value for name, value in values.items()
+            name: str(value) if isinstance(value, Decimal) else value
+            for name, value in values.items()
         }  # Преобразуем Decimal в str, чтобы JSONField мог их сохранить.
 
         instance.values = json_values  # Обновляем instance.values.
@@ -290,20 +303,29 @@ class DataRecordSerializer(serializers.ModelSerializer):
     def to_internal_value(self, data):
         """Объединяет актуальные значения с переданными при PATCH."""
 
+        data = data.copy()
+        new_values = self._parse_values(data)
+
         if self.instance is not None and self.partial:
             table = self.context.get("table")
 
-            valid_field_names = set(table.fields.values_list("name", flat=True))
+            valid_field_names = set(
+                table.fields.values_list("name", flat=True)
+            )
 
-            current_values = {name: value for name, value in self.instance.values.items() if name in valid_field_names}
+            current_values = {
+                name: value
+                for name, value in self.instance.values.items()
+                if name in valid_field_names
+            }
 
-            new_values = data.get("values", {})
-
-            data = data.copy()
-            data["values"] = {
+            new_values = {
                 **current_values,
                 **new_values,
             }
+
+        data["values"] = new_values
+        self._image_files = self._get_image_files(data)
 
         return super().to_internal_value(data)
 
@@ -337,6 +359,60 @@ class DataRecordSerializer(serializers.ModelSerializer):
     # Получаем из таблицы все поля типа decimal.
     # Проходим по ним и преобразуем значения в строки.
     # Остальные поля не затрагиваем.
+
+    def _parse_values(self, data):
+        """Преобразует values в словарь независимо от формата запроса."""
+
+        values = data.get("values", {})
+
+        if isinstance(values, str):
+            try:
+                values = json.loads(values)
+
+            except json.JSONDecodeError as error:
+                raise serializers.ValidationError(
+                    {"values": "Некорректный формат JSON."}
+                ) from error
+
+        if not isinstance(values, dict):
+            raise serializers.ValidationError(
+                {"values": "Значения записи должны быть словарём."}
+            )
+
+        return values
+
+    def _get_image_files(self, data):
+        """Получает файлы изображений из multipart-запроса."""
+
+        table = self.context.get("table")
+
+        if table is None:
+            return {}
+
+        image_files = {}
+
+        for key in data:
+            if not key.startswith("images_"):
+                continue
+
+            field_name = key.removeprefix("images_")
+
+            field = table.fields.filter(
+                name=field_name,
+                field_type="image",
+            ).first()
+
+            if field is None:
+                raise serializers.ValidationError({
+                    key: "Поле изображения не найдено в таблице."
+                })
+
+            files = data.getlist(key) if hasattr(data, "getlist") else []
+
+            if files:
+                image_files[field_name] = files
+
+        return image_files
 
     class Meta:
         model = DataRecord

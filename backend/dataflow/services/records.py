@@ -3,16 +3,21 @@ from decimal import Decimal
 from django.core.exceptions import PermissionDenied
 
 from dataflow.models import DataRecord, DataTable
+from dataflow.services.images import save_images
 from dataflow.services.validation import validate_record_values
 
 
-def create_record(user, table, values):
+def create_record(user, table, values, image_files=None):
     """Проверяет права доступа, валидирует и сохраняет запись."""
 
     if table.owner_id != user.pk:
         raise PermissionDenied("У вас нет доступа к этой таблице.")
 
     validated_values = validate_record_values(table, values)
+
+    if image_files:
+        for field_name, files in image_files.items():
+            validated_values[field_name] = save_images(files, field_name)
 
     # Подготавливаем значения для сохранения в JSONField
     json_values = {
