@@ -9,10 +9,10 @@ from django.http import QueryDict
 from rest_framework import serializers
 
 from dataflow.serializers import DataFieldSerializer, DataRecordSerializer, DataTableSerializer
-from .conftest import create_test_image
 
-from ..models import DataRecord, DataField
+from ..models import DataField, DataRecord
 from ..services.images import save_images
+from .conftest import create_test_image
 
 
 @pytest.mark.django_db

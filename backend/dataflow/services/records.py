@@ -1,4 +1,3 @@
-from dataclasses import field
 from decimal import Decimal
 
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -22,7 +21,7 @@ def create_record(user, table, values, image_files=None):
     }
 
     # Проверяем переданные IMAGE-поля до сохранения файлов.
-    for field_name, files in image_files.items():
+    for field_name, _files in image_files.items():
         field = fields.get(field_name)
 
         if field is None:
