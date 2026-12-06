@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from .boolean import validate_boolean
 from .date import validate_date, validate_datetime
 from .email import validate_email_value
+from .images import validate_image
 from .numeric import validate_decimal, validate_integer
 from .phone import validate_phone
 from .text import validate_text
@@ -87,5 +88,8 @@ def validate_field_value(field, value):
 
     if field.field_type == "url":
         return validate_url_value(field, value)
+
+    if field.field_type == "image":
+        return validate_image(field, value)
 
     raise ValidationError("Неизвестный тип поля.")
