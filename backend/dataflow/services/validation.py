@@ -10,11 +10,13 @@ from .text import validate_text
 from .url import validate_url_value
 
 
-def validate_record_values(table, values):
+def validate_record_values(table, values, provided_image_fields=None):
     """Проверяет структуру и значения записи."""
 
     if not isinstance(values, dict):
         raise ValidationError("Значения записи должны быть словарём.")
+
+    provided_image_fields = provided_image_fields or set()
 
     fields = table.fields.all()
 
@@ -36,7 +38,7 @@ def validate_record_values(table, values):
         is_empty = value is None or (isinstance(value, str) and not value.strip())
 
         if is_empty:
-            if field.required:
+            if field.required and field.name not in provided_image_fields:
                 errors[field.name] = "Поле обязательно для заполнения."
 
             elif field.name in values:
