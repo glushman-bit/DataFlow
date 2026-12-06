@@ -1,6 +1,7 @@
+from dataclasses import field
 from decimal import Decimal
 
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 
 from dataflow.models import DataRecord, DataTable
 from dataflow.services.images import save_images
@@ -13,10 +14,43 @@ def create_record(user, table, values, image_files=None):
     if table.owner_id != user.pk:
         raise PermissionDenied("У вас нет доступа к этой таблице.")
 
-    validated_values = validate_record_values(table, values)
+    image_files = image_files or {}
 
-    if image_files:
-        for field_name, files in image_files.items():
+    fields = {
+        field.name: field
+        for field in table.fields.all()
+    }
+
+    # Проверяем переданные IMAGE-поля до сохранения файлов.
+    for field_name, files in image_files.items():
+        field = fields.get(field_name)
+
+        if field is None:
+            raise ValidationError({
+                field_name: "Такого поля нет в таблице."
+            })
+
+        if field.field_type != "image":
+            raise ValidationError({
+                field_name: "Загружать изображения можно только в поля типа IMAGE."
+            })
+
+    # Учитываем IMAGE-поля, для которых действительно переданы файлы.
+    provided_image_fields = {
+        field_name
+        for field_name, files in image_files.items()
+        if files
+    }
+
+    validated_values = validate_record_values(
+        table,
+        values,
+        provided_image_fields=provided_image_fields,
+    )
+
+    # Сохраняем файлы только после успешной проверки значений.
+    for field_name, files in image_files.items():
+        if files:
             validated_values[field_name] = save_images(files, field_name)
 
     # Подготавливаем значения для сохранения в JSONField
