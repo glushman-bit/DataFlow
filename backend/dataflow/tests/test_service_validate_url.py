@@ -32,6 +32,7 @@ def test_validate_url_success(value, expected):
         "https://",
         "http://example",
         "ftp://example.com",
+        45678,
     ],
 )
 def test_validate_url_invalid(value):
