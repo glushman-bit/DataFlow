@@ -1,5 +1,5 @@
 from dataflow.models import DataField, DataRecord, FieldType
-from dataflow.tests.test_views_datarecord import DataRecordViewSetTests
+from dataflow.tests.conftest import DataRecordViewSetTests
 
 
 class TestSearchRecords(DataRecordViewSetTests):
