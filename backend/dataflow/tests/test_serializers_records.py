@@ -537,3 +537,65 @@ def test_serializer_update_rejects_invalid_image_without_losing_old_images(data_
     finally:
         for path in old_paths:
             default_storage.delete(path)
+
+
+@pytest.mark.django_db
+def test_data_record_serializer_without_table_context(data_table):
+    """Проверяет сериализацию записи без таблицы в контексте."""
+
+    record = DataRecord.objects.create(
+        table=data_table,
+        values={
+            "title": "Тестовая заявка",
+            "quantity": 5,
+            "price": "1000.00",
+        },
+    )
+
+    serializer = DataRecordSerializer(instance=record)
+
+    representation = serializer.data
+
+    assert representation["values"]["price"] == "1000.00"
+
+
+@pytest.mark.django_db
+def test_data_record_serializer_rejects_invalid_json_values(data_table):
+    """Проверяет отклонение некорректного JSON в values."""
+
+    serializer = DataRecordSerializer(
+        data={"values": "не JSON"},
+        context={"table": data_table},
+    )
+
+    assert not serializer.is_valid()
+    assert "Некорректный формат JSON." in str(serializer.errors)
+
+
+@pytest.mark.django_db
+def test_data_record_serializer_rejects_non_dict_values(data_table):
+    """Проверяет отклонение values, если после разбора JSON это не словарь."""
+
+    serializer = DataRecordSerializer(
+        data={"values": "[]"},
+        context={"table": data_table},
+    )
+
+    assert not serializer.is_valid()
+    assert "Значения записи должны быть словарём." in str(serializer.errors)
+
+
+@pytest.mark.django_db
+def test_data_record_serializer_rejects_images_for_unknown_field(data_table):
+    """Проверяет отклонение изображения для несуществующего поля."""
+
+    serializer = DataRecordSerializer(
+        data={
+            "values": "{}",
+            "images_unknown_field": create_test_image(),
+        },
+        context={"table": data_table},
+    )
+
+    assert not serializer.is_valid()
+    assert "Поле изображения не найдено в таблице." in str(serializer.errors)
