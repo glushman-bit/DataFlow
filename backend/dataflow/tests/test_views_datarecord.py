@@ -1,6 +1,9 @@
-from django.contrib.auth import get_user_model
+from datetime import timedelta
 
-from dataflow.models import DataRecord, DataTable
+from django.contrib.auth import get_user_model
+from django.utils import timezone
+
+from dataflow.models import DataField, DataRecord, DataTable
 from dataflow.tests.conftest import DataRecordViewSetTests
 
 
@@ -251,3 +254,54 @@ class DataRecordTest(DataRecordViewSetTests):
         self.assertEqual(response.status_code, 401)
 
         self.assertTrue(DataRecord.objects.filter(pk=self.record.id).exists())
+
+    def test_overdue_returns_empty_list_when_no_overdue_records(self):
+        """Возвращает пустой список, если просроченных записей нет."""
+
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/overdue/",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data, [])
+
+    def test_overdue_returns_overdue_records(self):
+        """Возвращает просроченные записи с информацией о просроченных полях."""
+
+        field = DataField.objects.create(
+            table=self.table,
+            name="due_date",
+            label="Срок",
+            field_type="date",
+            settings={"deadline": {"enabled": True}},
+        )
+
+        overdue_date = timezone.localdate() - timedelta(days=1)
+
+        record = DataRecord.objects.create(
+            table=self.table,
+            values={
+                "title": "Просроченная запись",
+                "quantity": 10,
+                field.name: overdue_date.isoformat(),
+            },
+        )
+
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/overdue/",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]["id"], record.id)
+        self.assertIn("overdue_fields", response.data[0])
+        self.assertEqual(
+            response.data[0]["overdue_fields"],
+            [
+                {
+                    "name": field.name,
+                    "label": field.label,
+                    "value": overdue_date.isoformat(),
+                }
+            ],
+        )
