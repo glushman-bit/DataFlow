@@ -1,5 +1,8 @@
+from rest_framework import serializers
+
 from dataflow.models import DataField, DataRecord, FieldType
-from dataflow.tests.test_views_datarecord import DataRecordViewSetTests
+from dataflow.services.filters import filter_records
+from dataflow.tests.conftest import DataRecordViewSetTests
 
 
 class TestFilterDateTimeBool(DataRecordViewSetTests):
@@ -277,3 +280,106 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 400)
+
+    def test_filter_records_without_filter_params_returns_queryset(self):
+        """Проверяет, что без параметров фильтрации возвращается исходный queryset."""
+
+        queryset = DataRecord.objects.filter(table=self.table)
+
+        result = filter_records(queryset, self.table, {})
+
+        assert result.query == queryset.query
+
+    def test_filter_date_rejects_unsupported_operator(self):
+        """Проверяет отклонение неподдерживаемого оператора для поля даты."""
+
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/",
+            {"filter[created_date__contains]": "2026"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(
+            "Для полей даты поддерживаются операторы eq, gt, gte, lt и lte.",
+            str(response.data),
+        )
+
+    def test_filter_datetime_rejects_unsupported_operator(self):
+        """Проверяет отклонение неподдерживаемого оператора для даты и времени."""
+
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/",
+            {"filter[created_at__contains]": "2026"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(
+            "Для полей даты и времени поддерживаются операторы eq, gt, gte, lt и lte.",
+            str(response.data),
+        )
+
+    def test_filter_datetime_rejects_invalid_value(self):
+        """Проверяет отклонение некорректного значения даты и времени."""
+
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/",
+            {"filter[created_at__eq]": "invalid-date"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("Ожидается дата и время", str(response.data))
+
+    def test_filter_datetime_rejects_invalid_iso_format(self):
+        """Проверяет отклонение значения, которое нельзя преобразовать в datetime."""
+
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/",
+            {"filter[created_at__eq]": "2026-01-10T10:00:00+25:00"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn(
+            "Ожидается дата и время в формате ISO.",
+            str(response.data),
+        )
+
+    def test_filter_boolean_rejects_non_string_value(self):
+        """Проверяет отклонение нестрокового значения для логического фильтра."""
+
+        queryset = DataRecord.objects.filter(table=self.table)
+
+        with self.assertRaises(serializers.ValidationError) as error:
+            filter_records(
+                queryset,
+                self.table,
+                {"filter[is_completed__eq]": True},
+            )
+
+        self.assertIn(
+            "Ожидается логическое значение true или false.",
+            str(error.exception),
+        )
+
+    def test_filter_records_rejects_unsupported_field_type(self):
+        """Проверяет отклонение фильтрации по неподдерживаемому типу поля."""
+
+        DataField.objects.create(
+            table=self.table,
+            name="photos",
+            label="Фотографии",
+            field_type=FieldType.IMAGE,
+        )
+
+        queryset = DataRecord.objects.filter(table=self.table)
+
+        with self.assertRaises(serializers.ValidationError) as error:
+            filter_records(
+                queryset,
+                self.table,
+                {"filter[photos__eq]": "photo.jpg"},
+            )
+
+        self.assertIn(
+            "Оператор eq пока поддерживается только для числовых полей.",
+            str(error.exception),
+        )

@@ -1,5 +1,5 @@
 from dataflow.models import DataRecord
-from dataflow.tests.test_views_datarecord import DataRecordViewSetTests
+from dataflow.tests.conftest import DataRecordViewSetTests
 
 
 class TestFilterTxtIntDec(DataRecordViewSetTests):
