@@ -117,9 +117,6 @@ def filter_records(queryset, table, query_params):
             except DjangoValidationError as error:
                 raise ValidationError({param: error.messages}) from error
 
-            except (ValueError, TypeError) as error:
-                raise ValidationError({param: "Ожидается дата и время в формате ISO."}) from error
-
             annotation_name = f"_datetime_filter_{field_name}"
 
             queryset = queryset.annotate(
@@ -157,10 +154,7 @@ def filter_records(queryset, table, query_params):
             else:
                 raise ValidationError({param: "Ожидается логическое значение true или false."})
 
-            try:
-                value = validate_field_value(field, value)
-            except DjangoValidationError as error:
-                raise ValidationError({param: error.messages}) from error
+            value = validate_field_value(field, value)
 
         else:
             raise ValidationError({param: "Оператор eq пока поддерживается только для числовых полей."})
