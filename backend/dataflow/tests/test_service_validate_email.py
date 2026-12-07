@@ -2,6 +2,7 @@ import pytest
 from django.core.exceptions import ValidationError
 
 from dataflow.models import DataField
+from dataflow.services.email import validate_email_value
 from dataflow.services.validation import validate_field_value
 
 
@@ -60,3 +61,10 @@ def test_validate_email_empty_required():
 
     with pytest.raises(ValidationError):
         validate_field_value(field, "")
+
+
+def test_validate_email_rejects_non_string_value(data_field):
+    """Проверяет отклонение email, если значение не является строкой."""
+
+    with pytest.raises(ValidationError, match="Адрес электронной почты должен быть текстом."):
+        validate_email_value(data_field, 123)
