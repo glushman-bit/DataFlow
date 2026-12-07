@@ -169,18 +169,18 @@ def test_validate_image_file_accepts_supported_formats(
 
 
 @pytest.mark.parametrize(
-    ("filename", "content_type"),
+    ("filename", "content_type", "content"),
     [
-        ("document.pdf", "application/pdf"),
-        ("photo.gif", "image/gif"),
+        ("document.pdf", "application/pdf", b"fake pdf content"),
+        ("photo.gif", "image/gif", create_test_image("GIF").getvalue()),
     ],
 )
-def test_validate_image_file_rejects_unsupported_formats(filename, content_type):
+def test_validate_image_file_rejects_unsupported_formats(filename, content_type, content):
     """Отклоняет неподдерживаемые форматы."""
 
     uploaded_file = SimpleUploadedFile(
         filename,
-        b"fake image content",
+        content,
         content_type=content_type,
     )
 
