@@ -46,11 +46,7 @@ from dataflow.serializers import DataFieldSerializer, DataRecordSerializer
         ),
     ],
 )
-def test_data_field_serializer_datetime_timezone(
-    min_value,
-    max_value,
-    is_valid,
-):
+def test_data_field_serializer_datetime_timezone(min_value,max_value,is_valid,):
     """Проверяет валидацию диапазона datetime с часовыми поясами."""
 
     data = {
@@ -232,3 +228,74 @@ def test_data_field_serializer_invalid_type_settings(field_type, settings):
 
     assert not serializer.is_valid()
     assert "settings" in serializer.errors
+
+
+def test_data_field_serializer_rejects_deadline_for_text_field():
+    """Проверка невозможности установить дедлайн для текстового поля."""
+    serializer = DataFieldSerializer(
+        data={
+            "name": "deadline",
+            "label": "Срок",
+            "field_type": "text",
+            "settings": {
+                "deadline": {"enabled": True},
+            },
+        }
+    )
+
+    assert not serializer.is_valid()
+    assert "settings" in serializer.errors
+
+
+def test_data_field_serializer_rejects_non_dict_deadline():
+    """Проверка, что параметр дедлайн не словарь."""
+    serializer = DataFieldSerializer(
+        data={
+            "name": "deadline",
+            "label": "Срок",
+            "field_type": "date",
+            "settings": {
+                "deadline": "enabled",
+            },
+        }
+    )
+
+    assert not serializer.is_valid()
+    assert "settings" in serializer.errors
+
+
+def test_data_field_serializer_accepts_valid_deadline_settings():
+    """Проверка на валидные настройки дедлайн."""
+    serializer = DataFieldSerializer(
+        data={
+            "name": "deadline",
+            "label": "Срок",
+            "field_type": "date",
+            "settings": {
+                "deadline": {"enabled": True},
+            },
+        }
+    )
+
+    assert serializer.is_valid(), serializer.errors
+
+
+def test_data_field_serializer_rejects_non_boolean_deadline_enabled():
+    """Проверяет отклонение не boolean значения deadline.enabled."""
+
+    serializer = DataFieldSerializer(
+        data={
+            "name": "deadline",
+            "label": "Срок",
+            "field_type": "date",
+            "settings": {
+                "deadline": {"enabled": "true"},
+            },
+        }
+    )
+
+    assert not serializer.is_valid()
+    assert "Параметр deadline.enabled" in str(serializer.errors)
+
+
+
