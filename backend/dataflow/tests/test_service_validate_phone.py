@@ -29,6 +29,7 @@ def test_validate_phone_success(value, expected):
         "abcdefgh",
         "+799912345678999",
         "79991234567",
+        1233567890
     ],
 )
 def test_validate_phone_invalid(value):
