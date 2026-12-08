@@ -4,6 +4,8 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.core.files.storage import default_storage
+from django.db import transaction
 from rest_framework import serializers
 
 from dataflow.models import DataField, DataRecord, DataTable
@@ -290,26 +292,46 @@ class DataRecordSerializer(serializers.ModelSerializer):
         )
 
     def update(self, instance, validated_data):
-        """Обновляет запись."""
+        """Обновляет запись и удаляет изображения, исключённые из значений."""
 
-        values = validated_data["values"]  # Получаем проверенные значения.
+        values = validated_data["values"]
 
         image_files = getattr(self, "_image_files", {})
+
+        current_image_paths = []
+
+        for field in instance.table.fields.filter(field_type="image"):
+            current_image_paths.extend(instance.values.get(field.name, []))
 
         if image_files:
             for field_name, files in image_files.items():
                 new_paths = save_images(files, field_name)
-                current_paths = instance.values.get(field_name, [])
+                current_paths = values.get(field_name, [])
 
                 values[field_name] = current_paths + new_paths
+
+        new_image_paths = []
+
+        for field in instance.table.fields.filter(field_type="image"):
+            new_image_paths.extend(values.get(field.name, []))
+
+        deleted_image_paths = set(current_image_paths) - set(new_image_paths)
 
         json_values = {
             name: str(value) if isinstance(value, Decimal) else value
             for name, value in values.items()
-        }  # Преобразуем Decimal в str, чтобы JSONField мог их сохранить.
+        }
 
-        instance.values = json_values  # Обновляем instance.values.
-        instance.save()  # Сохраняем запись.
+        instance.values = json_values
+        instance.save()
+
+        if deleted_image_paths:
+            transaction.on_commit(
+                lambda: [
+                    default_storage.delete(path)
+                    for path in deleted_image_paths
+                ]
+            )
 
         return instance
 
