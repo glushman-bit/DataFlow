@@ -1,10 +1,14 @@
 from datetime import timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.utils import timezone
+from django.core.files.storage import default_storage
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 from dataflow.models import DataField, DataRecord, DataTable
-from dataflow.tests.conftest import DataRecordViewSetTests
+from dataflow.services.images import save_images
+from dataflow.tests.conftest import DataRecordViewSetTests, create_test_image
 
 
 class DataRecordTest(DataRecordViewSetTests):
@@ -305,3 +309,278 @@ class DataRecordTest(DataRecordViewSetTests):
                 }
             ],
         )
+
+    def test_data_record_delete_removes_images(self):
+        """Проверяет удаление изображений вместе с записью."""
+
+        image_field = DataField.objects.create(
+            table=self.table,
+            name="photos",
+            label="Фотографии",
+            field_type="image",
+        )
+
+        image = create_test_image("JPEG")
+        uploaded_file = SimpleUploadedFile(
+            name="photo.jpg",
+            content=image.getvalue(),
+            content_type="image/jpeg",
+        )
+
+        image_paths = save_images([uploaded_file], image_field.name)
+
+        self.record.values[image_field.name] = image_paths
+        self.record.save(update_fields=["values"])
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.delete(
+                f"/api/tables/{self.table.id}/records/{self.record.id}/"
+            )
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(
+            DataRecord.objects.filter(pk=self.record.id).exists()
+        )
+
+        for path in image_paths:
+            self.assertFalse(default_storage.exists(path))
+
+    def test_data_record_delete_keeps_images_when_database_delete_fails(self):
+        """Проверяет, что изображения сохраняются при ошибке удаления записи."""
+
+        image_field = DataField.objects.create(
+            table=self.table,
+            name="photos",
+            label="Фотографии",
+            field_type="image",
+        )
+
+        image = create_test_image("JPEG")
+        uploaded_file = SimpleUploadedFile(
+            name="photo.jpg",
+            content=image.getvalue(),
+            content_type="image/jpeg",
+        )
+
+        image_paths = save_images([uploaded_file], image_field.name)
+
+        self.record.values[image_field.name] = image_paths
+        self.record.save(update_fields=["values"])
+
+        # Эта настройка отключает автоматическое повторное выбрасывание исключений тестовым клиентом Django.
+        self.client.raise_request_exception = False
+
+        try:
+            with patch.object(DataRecord, "delete", side_effect=Exception("Database error")):
+                with self.captureOnCommitCallbacks(execute=True):
+                    response = self.client.delete(
+                        f"/api/tables/{self.table.id}/records/{self.record.id}/"
+                    )
+
+            self.assertEqual(response.status_code, 500)
+            self.assertTrue(DataRecord.objects.filter(pk=self.record.id).exists())
+
+            for path in image_paths:
+                self.assertTrue(default_storage.exists(path))
+
+        finally:
+            for path in image_paths:
+                default_storage.delete(path)
+
+    def test_data_record_delete_removes_images_from_multiple_fields(self):
+        """Проверяет удаление изображений из нескольких IMAGE-полей."""
+
+        image_fields = [
+            DataField.objects.create(
+                table=self.table,
+                name="photos",
+                label="Фотографии",
+                field_type="image",
+            ),
+            DataField.objects.create(
+                table=self.table,
+                name="documents",
+                label="Документы",
+                field_type="image",
+            ),
+        ]
+
+        image_paths = {}
+
+        for field in image_fields:
+            image = create_test_image("JPEG")
+            uploaded_file = SimpleUploadedFile(
+                name=f"{field.name}.jpg",
+                content=image.getvalue(),
+                content_type="image/jpeg",
+            )
+
+            image_paths[field.name] = save_images([uploaded_file], field.name)
+
+        self.record.values = image_paths
+        self.record.save(update_fields=["values"])
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.delete(
+                f"/api/tables/{self.table.id}/records/{self.record.id}/"
+            )
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(DataRecord.objects.filter(pk=self.record.id).exists())
+
+        for paths in image_paths.values():
+            for path in paths:
+                self.assertFalse(default_storage.exists(path))
+
+    def test_data_record_delete_without_images(self):
+        """Проверяет удаление записи с пустыми IMAGE-полями."""
+
+        DataField.objects.create(
+            table=self.table,
+            name="photos",
+            label="Фотографии",
+            field_type="image",
+        )
+
+        self.record.values["photos"] = []
+        self.record.save(update_fields=["values"])
+
+        response = self.client.delete(
+            f"/api/tables/{self.table.id}/records/{self.record.id}/"
+        )
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(DataRecord.objects.filter(pk=self.record.id).exists())
+
+    def test_data_record_delete_with_missing_image_file(self):
+        """Проверяет удаление записи, если файл изображения отсутствует."""
+
+        image_field = DataField.objects.create(
+            table=self.table,
+            name="photos",
+            label="Фотографии",
+            field_type="image",
+        )
+
+        self.record.values[image_field.name] = ["records/images/photos/missing.jpg"]
+        self.record.save(update_fields=["values"])
+
+        response = self.client.delete(
+            f"/api/tables/{self.table.id}/records/{self.record.id}/"
+        )
+
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(DataRecord.objects.filter(pk=self.record.id).exists())
+
+    def test_data_record_update_removes_selected_image(self):
+        """Проверяет удаление выбранного изображения при обновлении записи."""
+
+        image_field = DataField.objects.create(
+            table=self.table,
+            name="photos",
+            label="Фотографии",
+            field_type="image",
+        )
+
+        image_paths = []
+
+        for filename in ("first.jpg", "second.jpg"):
+            image = create_test_image("JPEG")
+            uploaded_file = SimpleUploadedFile(
+                name=filename,
+                content=image.getvalue(),
+                content_type="image/jpeg",
+            )
+
+            image_paths.extend(save_images([uploaded_file], image_field.name))
+
+        self.record.values[image_field.name] = image_paths
+        self.record.save(update_fields=["values"])
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.patch(
+                f"/api/tables/{self.table.id}/records/{self.record.id}/",
+                {"values": {image_field.name: [image_paths[0]]}},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.record.refresh_from_db()
+
+        self.assertEqual(self.record.values[image_field.name], [image_paths[0]])
+        self.assertTrue(default_storage.exists(image_paths[0]))
+        self.assertFalse(default_storage.exists(image_paths[1]))
+
+    def test_data_record_update_without_images_keeps_existing_images(self):
+        """Проверяет, что обновление обычных полей не удаляет изображения."""
+
+        image_field = DataField.objects.create(
+            table=self.table,
+            name="photos",
+            label="Фотографии",
+            field_type="image",
+        )
+
+        image = create_test_image("JPEG")
+        uploaded_file = SimpleUploadedFile(
+            name="photo.jpg",
+            content=image.getvalue(),
+            content_type="image/jpeg",
+        )
+
+        image_paths = save_images([uploaded_file], image_field.name)
+
+        self.record.values[image_field.name] = image_paths
+        self.record.save(update_fields=["values"])
+
+        response = self.client.patch(
+            f"/api/tables/{self.table.id}/records/{self.record.id}/",
+            {"values": {"title": "Новое значение"}},
+            format="json",
+        )
+
+        print(response.data)
+
+        self.assertEqual(response.status_code, 200)
+
+        self.record.refresh_from_db()
+
+        self.assertEqual(self.record.values[image_field.name], image_paths)
+        self.assertTrue(default_storage.exists(image_paths[0]))
+
+    def test_data_record_update_removes_all_images(self):
+        """Проверяет удаление всех изображений при передаче пустого списка."""
+
+        image_field = DataField.objects.create(
+            table=self.table,
+            name="photos",
+            label="Фотографии",
+            field_type="image",
+        )
+
+        image = create_test_image("JPEG")
+        uploaded_file = SimpleUploadedFile(
+            name="photo.jpg",
+            content=image.getvalue(),
+            content_type="image/jpeg",
+        )
+
+        image_paths = save_images([uploaded_file], image_field.name)
+
+        self.record.values[image_field.name] = image_paths
+        self.record.save(update_fields=["values"])
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.patch(
+                f"/api/tables/{self.table.id}/records/{self.record.id}/",
+                {"values": {image_field.name: []}},
+                format="json",
+            )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.record.refresh_from_db()
+
+        self.assertEqual(self.record.values[image_field.name], [])
+        self.assertFalse(default_storage.exists(image_paths[0]))
