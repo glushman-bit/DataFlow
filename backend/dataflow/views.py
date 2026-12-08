@@ -1,3 +1,5 @@
+from django.core.files.storage import default_storage
+from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -154,3 +156,23 @@ class DataRecordViewSet(viewsets.ModelViewSet):
             )
 
         return Response(result)
+
+    def perform_destroy(self, instance):
+        """Удаляет запись и связанные изображения после успешного коммита."""
+
+        image_paths = []
+
+        for field in instance.table.fields.filter(field_type="image"):
+            image_paths.extend(instance.values.get(field.name, []))
+
+        with transaction.atomic():
+            instance.delete()
+
+            transaction.on_commit(
+                lambda: [
+                    default_storage.delete(image_path)
+                    for image_path in image_paths
+                ]
+            )
+
+
