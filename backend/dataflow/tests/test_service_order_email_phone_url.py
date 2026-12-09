@@ -14,7 +14,11 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
 
         self.assertEqual(response.status_code, 200)
 
-        emails = [record["values"]["email"] for record in response.data if record["values"].get("email") is not None]
+        emails = [
+            record["values"]["email"]
+            for record in response.data["results"]
+            if record["values"].get("email") is not None
+        ]
 
         self.assertEqual(
             emails,
@@ -35,7 +39,11 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
 
         self.assertEqual(response.status_code, 200)
 
-        emails = [record["values"]["email"] for record in response.data if record["values"].get("email") is not None]
+        emails = [
+            record["values"]["email"]
+            for record in response.data["results"]
+            if record["values"].get("email") is not None
+        ]
 
         self.assertEqual(
             emails,
@@ -56,7 +64,11 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
 
         self.assertEqual(response.status_code, 200)
 
-        phones = [record["values"]["phone"] for record in response.data if record["values"].get("phone") is not None]
+        phones = [
+            record["values"]["phone"]
+            for record in response.data["results"]
+            if record["values"].get("phone") is not None
+        ]
 
         self.assertEqual(
             phones,
@@ -77,7 +89,11 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
 
         self.assertEqual(response.status_code, 200)
 
-        phones = [record["values"]["phone"] for record in response.data if record["values"].get("phone") is not None]
+        phones = [
+            record["values"]["phone"]
+            for record in response.data["results"]
+            if record["values"].get("phone") is not None
+        ]
 
         self.assertEqual(
             phones,
@@ -97,7 +113,7 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
 
         self.assertEqual(response.status_code, 200)
 
-        urls = [record["values"]["url"] for record in response.data if "url" in record["values"]]
+        urls = [record["values"]["url"] for record in response.data["results"] if "url" in record["values"]]
 
         self.assertEqual(
             urls,
@@ -117,7 +133,7 @@ class OrderEmailPhoneUrl(TestOrderEmailPhoneUrl):
 
         self.assertEqual(response.status_code, 200)
 
-        urls = [record["values"]["url"] for record in response.data if "url" in record["values"]]
+        urls = [record["values"]["url"] for record in response.data["results"] if "url" in record["values"]]
 
         self.assertEqual(
             urls,

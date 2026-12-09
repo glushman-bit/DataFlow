@@ -21,8 +21,8 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["values"]["quantity"], 10)
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(response.data["results"][0]["values"]["quantity"], 10)
 
     def test_filter_records_by_integer_field_invalid_value(self):
         """Тест на некорректное значение целочисленного фильтра."""
@@ -49,8 +49,8 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["values"]["quantity"], 20)
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(response.data["results"][0]["values"]["quantity"], 20)
 
     def test_filter_records_by_integer_field_greater_than_or_equal(self):
         """Тест фильтр gte должен возвращать только записи, у которых значение поля больше или равно указанного."""
@@ -68,7 +68,7 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data["results"]), 2)
 
     def test_filter_records_by_integer_field_less_than(self):
         """Тест фильтр lt должен возвращать только записи, у которых значение поля строго меньше указанного."""
@@ -86,8 +86,8 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["values"]["quantity"], 5)
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(response.data["results"][0]["values"]["quantity"], 5)
 
     def test_filter_records_by_integer_field_less_than_or_equal(self):
         """Тест фильтр lte должен возвращать только записи, у которых значение поля меньше или равно указанного."""
@@ -105,7 +105,7 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data["results"]), 2)
 
     def test_filter_records_by_multiple_conditions(self):
         """Тест несколько фильтров одновременно применяются через AND."""
@@ -126,8 +126,8 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["values"]["quantity"], 10)
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(response.data["results"][0]["values"]["quantity"], 10)
 
     def test_filter_records_by_different_fields(self):
         """Тест фильтрация по различным полям."""
@@ -149,9 +149,9 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data["results"]), 2)
         self.assertEqual(
-            response.data[0]["values"]["title"],
+            response.data["results"][0]["values"]["title"],
             "Подходящая заявка",
         )
 
@@ -190,7 +190,7 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data["results"]), 2)
 
     def test_filter_records_by_decimal_field_greater_than_with_different_digit_lengths(self):
         """Проверка значения меньше 1000."""
@@ -218,8 +218,8 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["values"]["title"], "Заявка 1200")
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(response.data["results"][0]["values"]["title"], "Заявка 1200")
 
     def test_filter_records_by_decimal_field_greater_than_or_equal(self):
         """Тест работы оператора gte."""
@@ -256,7 +256,7 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data["results"]), 2)
 
     def test_filter_records_by_decimal_field_less_than(self):
         """Тест работы оператора lt."""
@@ -284,7 +284,7 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data["results"]), 2)
 
     def test_filter_records_by_decimal_field_less_than_or_equal(self):
         """Тест работы оператора lte."""
@@ -321,7 +321,7 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 3)
+        self.assertEqual(len(response.data["results"]), 3)
 
     def test_filter_records_by_decimal_field_equal(self):
         """Тест работы оператора eq."""
@@ -349,8 +349,8 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["values"]["price"], "1000")
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(response.data["results"][0]["values"]["price"], "1000")
 
     def test_filter_records_by_text_field_contains(self):
         """Тест фильтрации текста без учета регистра."""
@@ -378,9 +378,9 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            response.data[0]["values"]["title"],
+            response.data["results"][0]["values"]["title"],
             "Заявка на поставку",
         )
 
@@ -413,9 +413,9 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            response.data[0]["values"]["price"],
+            response.data["results"][0]["values"]["price"],
             "1500",
         )
 
@@ -483,9 +483,9 @@ class TestFilterTxtIntDec(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            response.data[0]["values"]["title"],
+            response.data["results"][0]["values"]["title"],
             "Поставка оборудования",
         )
 

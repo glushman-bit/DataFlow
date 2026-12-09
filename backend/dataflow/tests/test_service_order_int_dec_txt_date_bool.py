@@ -32,7 +32,7 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
 
         self.assertEqual(response.status_code, 200)
 
-        quantities = [record["values"]["quantity"] for record in response.data]
+        quantities = [record["values"]["quantity"] for record in response.data["results"]]
 
         self.assertEqual(quantities, [2, 10, 20])
 
@@ -45,7 +45,7 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
 
         self.assertEqual(response.status_code, 200)
 
-        quantities = [record["values"]["quantity"] for record in response.data]
+        quantities = [record["values"]["quantity"] for record in response.data["results"]]
 
         self.assertEqual(quantities, [10])
 
@@ -76,7 +76,7 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
 
         self.assertEqual(response.status_code, 200)
 
-        prices = [(record["values"]["price"]) for record in response.data]
+        prices = [(record["values"]["price"]) for record in response.data["results"]]
 
         self.assertEqual(prices, ["200", "500", "1200"])
 
@@ -88,7 +88,7 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
 
         self.assertEqual(response.status_code, 200)
 
-        price = response.data[0]["values"]["price"]
+        price = response.data["results"][0]["values"]["price"]
 
         self.assertIsInstance(price, str)
 
@@ -119,7 +119,7 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
 
         self.assertEqual(response.status_code, 200)
 
-        prices = [record["values"]["price"] for record in response.data]
+        prices = [record["values"]["price"] for record in response.data["results"]]
 
         self.assertEqual(prices, ["1200", "500", "200"])
 
@@ -150,7 +150,7 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
 
         self.assertEqual(response.status_code, 200)
 
-        titles = [record["values"]["title"] for record in response.data]
+        titles = [record["values"]["title"] for record in response.data["results"]]
 
         self.assertEqual(
             titles,
@@ -183,7 +183,10 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
 
         self.assertEqual(response.status_code, 200)
 
-        titles = [record["values"]["title"] for record in response.data]
+        titles = [
+            record["values"]["title"]
+            for record in response.data["results"]
+        ]
 
         self.assertEqual(
             titles,
@@ -244,7 +247,10 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
 
         self.assertEqual(response.status_code, 200)
 
-        dates = [record["values"]["created_date"] for record in response.data]
+        dates = [
+            record["values"]["created_date"]
+            for record in response.data["results"]
+        ]
 
         self.assertEqual(
             dates,
@@ -281,11 +287,12 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
             {"ordering": "-created_date"},
         )
 
-        print(response.data)
-
         self.assertEqual(response.status_code, 200)
 
-        dates = [record["values"]["created_date"] for record in response.data]
+        dates = [
+            record["values"]["created_date"]
+            for record in response.data["results"]
+        ]
 
         self.assertEqual(
             dates,
@@ -323,7 +330,10 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
 
         self.assertEqual(response.status_code, 200)
 
-        dates = [record["values"]["created_at"] for record in response.data]
+        dates = [
+            record["values"]["created_at"]
+            for record in response.data["results"]
+        ]
 
         self.assertEqual(
             dates,
@@ -365,7 +375,10 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
 
         self.assertEqual(response.status_code, 200)
 
-        dates = [record["values"]["created_at"] for record in response.data]
+        dates = [
+            record["values"]["created_at"]
+            for record in response.data["results"]
+        ]
 
         self.assertEqual(
             dates,
@@ -397,12 +410,12 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
             {"ordering": "is_completed"},
         )
 
-        print(response.data)
-
         self.assertEqual(response.status_code, 200)
 
         completed_values = [
-            record["values"]["is_completed"] for record in response.data if "is_completed" in record["values"]
+            record["values"]["is_completed"]
+            for record in response.data["results"]
+            if "is_completed" in record["values"]
         ]
 
         self.assertEqual(completed_values, [False, True, True])
@@ -428,12 +441,12 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
             {"ordering": "-is_completed"},
         )
 
-        print(response.data)
-
         self.assertEqual(response.status_code, 200)
 
         completed_values = [
-            record["values"]["is_completed"] for record in response.data if "is_completed" in record["values"]
+            record["values"]["is_completed"]
+            for record in response.data["results"]
+            if "is_completed" in record["values"]
         ]
 
         self.assertEqual(completed_values, [True, True, False])
@@ -470,7 +483,11 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
             "Заявка 4",
         }
 
-        test_records = [record for record in response.data if record["values"].get("title") in expected_titles]
+        test_records = [
+            record
+            for record in response.data["results"]
+            if record["values"].get("title") in expected_titles
+        ]
 
         titles = [record["values"]["title"] for record in test_records]
 
@@ -509,7 +526,11 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
             "Заявка 4",
         }
 
-        test_records = [record for record in response.data if record["values"].get("title") in expected_titles]
+        test_records = [
+            record
+            for record in response.data["results"]
+            if record["values"].get("title") in expected_titles
+        ]
 
         titles = [record["values"]["title"] for record in test_records]
 
@@ -564,7 +585,11 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
             "Проверка 4",
         }
 
-        test_records = [record for record in response.data if record["values"].get("title") in expected_titles]
+        test_records = [
+            record
+            for record in response.data["results"]
+            if record["values"].get("title") in expected_titles
+        ]
 
         titles = [record["values"]["title"] for record in test_records]
 
@@ -619,7 +644,11 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
             "Проверка 4",
         }
 
-        test_records = [record for record in response.data if record["values"].get("title") in expected_titles]
+        test_records = [
+            record
+            for record in response.data["results"]
+            if record["values"].get("title") in expected_titles
+        ]
 
         titles = [record["values"]["title"] for record in test_records]
 
@@ -661,16 +690,27 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
             "Проверка 4",
         }
 
-        test_records = [record for record in response.data if record["values"].get("title") in expected_titles]
+        test_records = [
+            record
+            for record in response.data["results"]
+            if record["values"].get("title") in expected_titles
+        ]
 
         titles = [record["values"]["title"] for record in test_records]
 
         self.assertEqual(titles, ["Проверка 1", "Проверка 4"])
 
-        empty_records = [record for record in response.data if record["values"].get("title") is None]
+        empty_records = [
+            record
+            for record in response.data["results"]
+            if record["values"].get("title") is None
+        ]
 
         self.assertEqual(len(empty_records), 2)
-        self.assertTrue(all(record["values"].get("title") is None for record in response.data[-2:]))
+        self.assertTrue(
+            all(record["values"].get("title") is None
+                for record in response.data["results"][-2:])
+        )
 
     def test_order_records_by_text_descending_nulls_last(self):
         """Проверяет сортировку текста по убыванию с пустыми значениями в конце."""
@@ -701,7 +741,7 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
         self.assertEqual(
             [
                 record["values"]["title"]
-                for record in response.data
+                for record in response.data["results"]
                 if record["values"].get("title")
                 in {
                     "Проверка 1",
@@ -711,7 +751,10 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
             ["Проверка 4", "Проверка 1"],
         )
 
-        self.assertTrue(all(record["values"].get("title") is None for record in response.data[-2:]))
+        self.assertTrue(
+            all(record["values"].get("title") is None
+                for record in response.data["results"][-2:])
+        )
 
     def test_order_records_by_date_ascending_nulls_last(self):
         """Проверяет сортировку дат по возрастанию с пустыми значениями в конце."""
@@ -738,13 +781,16 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
         self.assertEqual(
             [
                 record["values"]["created_date"]
-                for record in response.data
+                for record in response.data["results"]
                 if record["values"].get("created_date") is not None
             ],
             ["2026-01-10", "2026-03-15"],
         )
 
-        self.assertTrue(all(record["values"].get("created_date") is None for record in response.data[-2:]))
+        self.assertTrue(
+            all(record["values"].get("created_date") is None
+                for record in response.data["results"][-2:])
+        )
 
     def test_order_records_by_date_descending_nulls_last(self):
         """Проверяет сортировку дат по убыванию с пустыми значениями в конце."""
@@ -761,10 +807,6 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
             table=self.table,
             values={},
         )
-        # DataRecord.objects.create(
-        #     table=self.table,
-        #     values={"created_date": "2026-01-10"},
-        # )
 
         response = self.client.get(
             f"/api/tables/{self.table.id}/records/",
@@ -774,13 +816,16 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
 
         dates = [
             record["values"]["created_date"]
-            for record in response.data
+            for record in response.data["results"]
             if record["values"].get("created_date") is not None
         ]
 
         self.assertEqual(dates, ["2026-03-15", "2026-01-10"])
 
-        self.assertTrue(all(record["values"].get("created_date") is None for record in response.data[-2:]))
+        self.assertTrue(
+            all(record["values"].get("created_date") is None
+            for record in response.data["results"][-2:])
+        )
 
     def test_order_records_by_datetime_descending_nulls_last(self):
         """Проверяет сортировку даты и времени по убыванию с пустыми значениями в конце."""
@@ -805,7 +850,9 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
         self.assertEqual(response.status_code, 200)
 
         datetimes = [
-            record["values"]["created_at"] for record in response.data if record["values"].get("created_at") is not None
+            record["values"]["created_at"]
+            for record in response.data["results"]
+            if record["values"].get("created_at") is not None
         ]
 
         self.assertEqual(
@@ -816,7 +863,10 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
             ],
         )
 
-        self.assertTrue(all(record["values"].get("created_at") is None for record in response.data[-2:]))
+        self.assertTrue(
+            all(record["values"].get("created_at") is None
+                for record in response.data["results"][-2:])
+        )
 
     def test_order_records_by_boolean_ascending_nulls_last(self):
         """Проверяет сортировку логических значений по возрастанию с пустыми в конце."""
@@ -849,13 +899,16 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
 
         boolean_values = [
             record["values"]["is_completed"]
-            for record in response.data
+            for record in response.data["results"]
             if record["values"].get("is_completed") is not None
         ]
 
         self.assertEqual(boolean_values, [False, True])
 
-        self.assertTrue(all(record["values"].get("is_completed") is None for record in response.data[-2:]))
+        self.assertTrue(
+            all(record["values"].get("is_completed") is None
+            for record in response.data["results"][-2:])
+        )
 
     def test_order_records_by_boolean_descending_nulls_last(self):
         """Проверяет сортировку логических значений по возрастанию с пустыми в конце."""
@@ -882,13 +935,11 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
             {"ordering": "-is_completed"},
         )
 
-        print(response.data)
-
         self.assertEqual(response.status_code, 200)
 
         boolean_values = [
             record["values"]["is_completed"]
-            for record in response.data
+            for record in response.data["results"]
             if record["values"].get("is_completed") is not None
         ]
 
@@ -900,4 +951,7 @@ class TestIntDecTxtDateBool(TestOrderIntDecTxtDateBool):
             ],
         )
 
-        self.assertTrue(all(record["values"].get("is_completed") is None for record in response.data[-2:]))
+        self.assertTrue(
+            all(record["values"].get("is_completed") is None
+            for record in response.data["results"][-2:])
+        )

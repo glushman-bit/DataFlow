@@ -18,8 +18,8 @@ class TestSearchRecords(DataRecordViewSetTests):
         response = self.client.get(f"/api/tables/{self.table.id}/records/?search=ромашка")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["values"]["title"], "Ромашка")
+        self.assertEqual(len(response.data["results"]), 1)
+        self.assertEqual(response.data["results"][0]["values"]["title"], "Ромашка")
 
     def test_search_records_is_case_insensitive(self):
         """Поиск записей при частичном совпадении."""
@@ -29,9 +29,9 @@ class TestSearchRecords(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            response.data[0]["values"]["title"],
+            response.data["results"][0]["values"]["title"],
             "Тестовая заявка",
         )
 
@@ -40,7 +40,7 @@ class TestSearchRecords(DataRecordViewSetTests):
         response = self.client.get(f"/api/tables/{self.table.id}/records/?search=Несуществующая")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 0)
+        self.assertEqual(len(response.data["results"]), 0)
 
     def test_search_records_by_additional_text_fields(self):
         """Проверяем поиск по дополнительным текстовым полям."""
@@ -83,9 +83,9 @@ class TestSearchRecords(DataRecordViewSetTests):
                 )
 
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(len(response.data), 1)
+                self.assertEqual(len(response.data["results"]), 1)
                 self.assertEqual(
-                    response.data[0]["values"]["title"],
+                    response.data["results"][0]["values"]["title"],
                     "Дополнительная заявка",
                 )
 
@@ -97,7 +97,7 @@ class TestSearchRecords(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 0)
+        self.assertEqual(len(response.data["results"]), 0)
 
     def test_search_with_empty_query_returns_all_records(self):
         """Пустой запрос возвращает все записи."""
@@ -107,7 +107,7 @@ class TestSearchRecords(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
 
     def test_search_without_text_fields(self):
         """Поиск возвращает пустой список, если нет текстовых полей."""
@@ -120,4 +120,4 @@ class TestSearchRecords(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 0)
+        self.assertEqual(len(response.data["results"]), 0)

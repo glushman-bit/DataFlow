@@ -80,9 +80,9 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            response.data[0]["values"]["title"],
+            response.data["results"][0]["values"]["title"],
             "Заявка 2",
         )
 
@@ -94,12 +94,10 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
             {"filter[created_date__eq]": "2026-01-15"},
         )
 
-        print(response.data)
-
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            response.data[0]["values"]["created_date"],
+            response.data["results"][0]["values"]["created_date"],
             "2026-01-15",
         )
 
@@ -111,9 +109,9 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            response.data[0]["values"]["created_date"],
+            response.data["results"][0]["values"]["created_date"],
             "2026-01-20",
         )
 
@@ -125,9 +123,9 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data["results"]), 2)
 
-        dates = {record["values"]["created_date"] for record in response.data}
+        dates = {record["values"]["created_date"] for record in response.data["results"]}
 
         self.assertEqual(dates, {"2026-01-15", "2026-01-20"})
 
@@ -139,9 +137,9 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            response.data[0]["values"]["created_date"],
+            response.data["results"][0]["values"]["created_date"],
             "2026-01-10",
         )
 
@@ -153,9 +151,9 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data["results"]), 2)
 
-        dates = {record["values"]["created_date"] for record in response.data}
+        dates = {record["values"]["created_date"] for record in response.data["results"]}
 
         self.assertEqual(dates, {"2026-01-10", "2026-01-15"})
 
@@ -177,9 +175,9 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            response.data[0]["values"]["created_at"],
+            response.data["results"][0]["values"]["created_at"],
             "2026-01-15T12:00:00",
         )
 
@@ -191,9 +189,9 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            response.data[0]["values"]["title"],
+            response.data["results"][0]["values"]["title"],
             "Заявка 3",
         )
 
@@ -204,9 +202,9 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data["results"]), 2)
         self.assertCountEqual(
-            [record["values"]["title"] for record in response.data],
+            [record["values"]["title"] for record in response.data["results"]],
             ["Заявка 2", "Заявка 3"],
         )
 
@@ -218,9 +216,9 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            response.data[0]["values"]["title"],
+            response.data["results"][0]["values"]["title"],
             "Заявка 1",
         )
 
@@ -232,9 +230,9 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data["results"]), 2)
         self.assertCountEqual(
-            [record["values"]["title"] for record in response.data],
+            [record["values"]["title"] for record in response.data["results"]],
             ["Заявка 1", "Заявка 2"],
         )
 
@@ -246,9 +244,9 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data["results"]), 2)
         self.assertCountEqual(
-            [record["values"]["title"] for record in response.data],
+            [record["values"]["title"] for record in response.data["results"]],
             ["Заявка 1", "Заявка 3"],
         )
 
@@ -257,9 +255,9 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
         response = self.client.get(f"/api/tables/{self.table.id}/records/", {"filter[is_completed__eq]": "false"})
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(len(response.data["results"]), 1)
         self.assertEqual(
-            response.data[0]["values"]["title"],
+            response.data["results"][0]["values"]["title"],
             "Заявка 2",
         )
 
@@ -297,6 +295,9 @@ class TestFilterDateTimeBool(DataRecordViewSetTests):
             f"/api/tables/{self.table.id}/records/",
             {"filter[created_date__contains]": "2026"},
         )
+
+        print("Респонс -", response.data)
+        # print("Респонс.резалт -", response.data["results"])
 
         self.assertEqual(response.status_code, 400)
         self.assertIn(
