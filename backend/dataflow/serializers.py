@@ -303,19 +303,22 @@ class DataRecordSerializer(serializers.ModelSerializer):
         for field in instance.table.fields.filter(field_type="image"):
             current_image_paths.extend(instance.values.get(field.name, []))
 
-        if image_files:
-            for field_name, files in image_files.items():
-                new_paths = save_images(files, field_name)
-                current_paths = values.get(field_name, [])
-
-                values[field_name] = current_paths + new_paths
-
         new_image_paths = []
 
-        for field in instance.table.fields.filter(field_type="image"):
-            new_image_paths.extend(values.get(field.name, []))
+        if image_files:
+            for field_name, files in image_files.items():
+                paths = save_images(files, field_name)
+                new_image_paths.extend(paths)
 
-        deleted_image_paths = set(current_image_paths) - set(new_image_paths)
+                current_paths = values.get(field_name, [])
+                values[field_name] = current_paths + paths
+
+        all_image_paths = []
+
+        for field in instance.table.fields.filter(field_type="image"):
+            all_image_paths.extend(values.get(field.name, []))
+
+        deleted_image_paths = set(current_image_paths) - set(all_image_paths)
 
         json_values = {
             name: str(value) if isinstance(value, Decimal) else value
@@ -323,7 +326,15 @@ class DataRecordSerializer(serializers.ModelSerializer):
         }
 
         instance.values = json_values
-        instance.save()
+
+        try:
+            instance.save()
+
+        except Exception:
+            for path in new_image_paths:
+                default_storage.delete(path)
+
+            raise
 
         if deleted_image_paths:
             transaction.on_commit(

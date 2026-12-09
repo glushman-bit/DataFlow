@@ -1,10 +1,11 @@
+import json
 from datetime import timedelta
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.utils import timezone
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.utils import timezone
 
 from dataflow.models import DataField, DataRecord, DataTable
 from dataflow.services.images import save_images
@@ -584,3 +585,179 @@ class DataRecordTest(DataRecordViewSetTests):
 
         self.assertEqual(self.record.values[image_field.name], [])
         self.assertFalse(default_storage.exists(image_paths[0]))
+
+    def test_data_record_update_replaces_images(self):
+        """Проверяет одновременное удаление старых и добавление новых изображений."""
+
+        image_field = DataField.objects.create(
+            table=self.table,
+            name="photos",
+            label="Фотографии",
+            field_type="image",
+        )
+
+        old_image = create_test_image("JPEG")
+        old_file = SimpleUploadedFile(
+            name="old.jpg",
+            content=old_image.getvalue(),
+            content_type="image/jpeg",
+        )
+        old_paths = save_images([old_file], image_field.name)
+
+        self.record.values[image_field.name] = old_paths
+        self.record.save(update_fields=["values"])
+
+        new_image = create_test_image("PNG")
+        new_file = SimpleUploadedFile(
+            name="new.png",
+            content=new_image.getvalue(),
+            content_type="image/png",
+        )
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.patch(
+                f"/api/tables/{self.table.id}/records/{self.record.id}/",
+                {
+                    "values": json.dumps({image_field.name: []}),
+                    f"images_{image_field.name}": [new_file],
+                },
+                format="multipart",
+            )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.record.refresh_from_db()
+
+        new_paths = self.record.values[image_field.name]
+
+        self.assertEqual(len(new_paths), 1)
+        self.assertNotEqual(new_paths, old_paths)
+        self.assertFalse(default_storage.exists(old_paths[0]))
+        self.assertTrue(default_storage.exists(new_paths[0]))
+
+    def test_data_record_update_images_in_one_field_keeps_other_fields(self):
+        """Проверяет, что обновление одного IMAGE-поля не затрагивает другое."""
+
+        photos_field = DataField.objects.create(
+            table=self.table,
+            name="photos",
+            label="Фотографии",
+            field_type="image",
+        )
+        documents_field = DataField.objects.create(
+            table=self.table,
+            name="documents",
+            label="Документы",
+            field_type="image",
+        )
+
+        old_photo = create_test_image("JPEG")
+        old_photo_file = SimpleUploadedFile(
+            name="old_photo.jpg",
+            content=old_photo.getvalue(),
+            content_type="image/jpeg",
+        )
+        photo_paths = save_images([old_photo_file], photos_field.name)
+
+        document = create_test_image("PNG")
+        document_file = SimpleUploadedFile(
+            name="document.png",
+            content=document.getvalue(),
+            content_type="image/png",
+        )
+        document_paths = save_images([document_file], documents_field.name)
+
+        self.record.values.update({
+            photos_field.name: photo_paths,
+            documents_field.name: document_paths,
+        })
+        self.record.save(update_fields=["values"])
+
+        new_photo = create_test_image("WEBP")
+        new_photo_file = SimpleUploadedFile(
+            name="new_photo.webp",
+            content=new_photo.getvalue(),
+            content_type="image/webp",
+        )
+
+        with self.captureOnCommitCallbacks(execute=True):
+            response = self.client.patch(
+                f"/api/tables/{self.table.id}/records/{self.record.id}/",
+                {
+                    "values": json.dumps({photos_field.name: []}),
+                    f"images_{photos_field.name}": [new_photo_file],
+                },
+                format="multipart",
+            )
+
+        self.assertEqual(response.status_code, 200)
+
+        self.record.refresh_from_db()
+
+        new_photo_paths = self.record.values[photos_field.name]
+
+        self.assertEqual(len(new_photo_paths), 1)
+        self.assertFalse(default_storage.exists(photo_paths[0]))
+        self.assertTrue(default_storage.exists(new_photo_paths[0]))
+
+        self.assertEqual(self.record.values[documents_field.name], document_paths)
+        self.assertTrue(default_storage.exists(document_paths[0]))
+
+    def test_data_record_update_removes_new_images_when_database_save_fails(self):
+        """Проверяет очистку новых изображений при ошибке сохранения записи."""
+
+        image_field = DataField.objects.create(
+            table=self.table,
+            name="photos",
+            label="Фотографии",
+            field_type="image",
+        )
+
+        old_image = create_test_image("JPEG")
+        old_file = SimpleUploadedFile(
+            name="old_photo.jpg",
+            content=old_image.getvalue(),
+            content_type="image/jpeg",
+        )
+        old_paths = save_images([old_file], image_field.name)
+
+        self.record.values[image_field.name] = old_paths
+        self.record.save(update_fields=["values"])
+
+        new_image = create_test_image("PNG")
+        new_file = SimpleUploadedFile(
+            name="new_photo.png",
+            content=new_image.getvalue(),
+            content_type="image/png",
+        )
+
+        self.client.raise_request_exception = False
+
+        saved_paths = []
+
+        def save_images_and_remember(files, field_name):
+            paths = save_images(files, field_name)
+            saved_paths.extend(paths)
+
+            return paths
+
+        with patch("dataflow.serializers.save_images", side_effect=save_images_and_remember):
+            with patch.object(DataRecord, "save", side_effect=Exception("Database error")):
+                response = self.client.patch(
+                    f"/api/tables/{self.table.id}/records/{self.record.id}/",
+                    {
+                        "values": json.dumps({image_field.name: old_paths}),
+                        f"images_{image_field.name}": [new_file],
+                    },
+                    format="multipart",
+                )
+
+        self.assertEqual(response.status_code, 500)
+
+        new_paths = saved_paths
+
+        self.assertTrue(default_storage.exists(old_paths[0]))
+        self.assertFalse(default_storage.exists(new_paths[0]))
+
+        self.record.refresh_from_db()
+        self.assertEqual(self.record.values[image_field.name], old_paths)
