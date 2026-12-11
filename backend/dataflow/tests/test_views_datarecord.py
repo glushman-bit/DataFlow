@@ -268,7 +268,11 @@ class DataRecordTest(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data, [])
+        self.assertEqual(response.data["results"], [])
+        self.assertEqual(response.data["count"], 0)
+        self.assertIsNone(response.data["next"])
+        self.assertIsNone(response.data["previous"])
+
 
     def test_overdue_returns_overdue_records(self):
         """Возвращает просроченные записи с информацией о просроченных полях."""
@@ -297,11 +301,15 @@ class DataRecordTest(DataRecordViewSetTests):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 1)
-        self.assertEqual(response.data[0]["id"], record.id)
-        self.assertIn("overdue_fields", response.data[0])
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(len(response.data["results"]), 1)
+
+        result = response.data["results"][0]
+
+        self.assertEqual(result["id"], record.id)
+        self.assertIn("overdue_fields", result)
         self.assertEqual(
-            response.data[0]["overdue_fields"],
+            result["overdue_fields"],
             [
                 {
                     "name": field.name,
@@ -310,6 +318,50 @@ class DataRecordTest(DataRecordViewSetTests):
                 }
             ],
         )
+
+    def test_overdue_respects_limit_and_offset(self):
+        """Проверяет пагинацию просроченных записей."""
+
+        field = DataField.objects.create(
+            table=self.table,
+            name="due_date",
+            label="Срок",
+            field_type="date",
+            settings={"deadline": {"enabled": True}},
+        )
+
+        overdue_date = timezone.localdate() - timedelta(days=1)
+
+        records = [
+            DataRecord.objects.create(
+                table=self.table,
+                values={
+                    "title": f"Просроченная запись {number}",
+                    "quantity": number,
+                    field.name: overdue_date.isoformat(),
+                },
+            )
+            for number in range(1, 6)
+        ]
+
+        response = self.client.get(
+            f"/api/tables/{self.table.id}/records/overdue/?limit=2&offset=2",
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["count"], 5)
+        self.assertEqual(len(response.data["results"]), 2)
+
+        result_ids = [item["id"] for item in response.data["results"]]
+
+        self.assertEqual(
+            result_ids,
+            [records[2].id, records[1].id],
+        )
+
+        for item in response.data["results"]:
+            self.assertIn("overdue_fields", item)
+            self.assertEqual(len(item["overdue_fields"]), 1)
 
     def test_data_record_delete_removes_images(self):
         """Проверяет удаление изображений вместе с записью."""
