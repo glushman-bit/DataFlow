@@ -4,9 +4,9 @@ from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.response import Response
 
 from dataflow.models import DataField, DataRecord, DataTable
+from dataflow.pagination import DataFlowPagination
 from dataflow.serializers import (
     DataFieldSerializer,
     DataRecordSerializer,
@@ -24,15 +24,16 @@ class DataTableViewSet(viewsets.ModelViewSet):
 
     serializer_class = DataTableSerializer
     permission_classes = [IsAuthenticated]
+    pagination_class = DataFlowPagination
 
     def get_queryset(self):
         """Возвращает только таблицы текущего пользователя."""
         # get_queryset() ограничивает доступ к записям конкретной таблицей и её владельцем.
 
         if getattr(self, "swagger_fake_view", False):
-            return DataField.objects.none()
+            return DataTable.objects.none()
 
-        return DataTable.objects.filter(owner=self.request.user)
+        return DataTable.objects.filter(owner=self.request.user).order_by("id")
 
     def perform_create(self, serializer):
         """При создании автоматически назначает владельца."""
@@ -76,6 +77,7 @@ class DataRecordViewSet(viewsets.ModelViewSet):
     serializer_class = DataRecordSerializer
     permission_classes = [IsAuthenticated]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
+    pagination_class = DataFlowPagination
 
     def get_queryset(self):
         """Возвращает записи только таблицы текущего пользователя."""
@@ -137,15 +139,21 @@ class DataRecordViewSet(viewsets.ModelViewSet):
         return context
 
     def overdue(self, request, *args, **kwargs):
-        """Возвращает просроченные записи таблицы."""
+        """Возвращает просроченные записи таблицы с пагинацией."""
 
-        table = get_object_or_404(DataTable, pk=self.kwargs["table_id"], owner=self.request.user)
+        table = get_object_or_404(
+            DataTable,
+            pk=self.kwargs["table_id"],
+            owner=self.request.user
+        )
 
         overdue_records = get_overdue_records(table)
 
+        page = self.paginate_queryset(overdue_records)
+
         result = []
 
-        for item in overdue_records:
+        for item in page:
             record_data = self.get_serializer(item["record"]).data
 
             result.append(
@@ -155,7 +163,7 @@ class DataRecordViewSet(viewsets.ModelViewSet):
                 }
             )
 
-        return Response(result)
+        return self.get_paginated_response(result)
 
     def perform_destroy(self, instance):
         """Удаляет запись и связанные изображения после успешного коммита."""
