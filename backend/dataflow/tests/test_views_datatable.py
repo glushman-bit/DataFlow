@@ -24,9 +24,11 @@ def test_data_table_list_authenticated():
 
     response = client.get("/api/tables/")
 
+    print(response.data)
+
     assert response.status_code == 200
-    assert len(response.data) == 1
-    assert response.data[0]["name"] == "Моя таблица"
+    assert len(response.data["results"]) == 1
+    assert response.data["results"][0]["name"] == "Моя таблица"
 
 
 """
@@ -68,8 +70,8 @@ def test_data_table_list_only_own_tables():
     response = client.get("/api/tables/")
 
     assert response.status_code == 200
-    assert len(response.data) == 1
-    assert response.data[0]["name"] == "Таблица пользователя 1"
+    assert len(response.data["results"]) == 1
+    assert response.data["results"][0]["name"] == "Таблица пользователя 1"
 
 
 @pytest.mark.django_db
@@ -328,3 +330,136 @@ def test_data_table_update_put():
     table.refresh_from_db()
     assert table.name == "Новая таблица"
     assert table.settings == {"view": "table"}
+
+
+@pytest.mark.django_db
+def test_data_table_list_pagination():
+    """Проверяет пагинацию списка таблиц."""
+
+    user = get_user_model().objects.create_user(
+        username="pagination_user",
+        password="test_password",
+    )
+
+    tables = [
+        DataTable.objects.create(
+            owner=user,
+            name=f"Таблица {i}",
+        )
+        for i in range(35)
+    ]
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.get("/api/tables/")
+
+    assert response.status_code == 200
+    assert response.data["count"] == 35
+    assert len(response.data["results"]) == 30
+    assert response.data["next"] is not None
+    assert response.data["previous"] is None
+
+    returned_ids = [item["id"] for item in response.data["results"]]
+    expected_ids = [table.id for table in tables[:30]]
+
+    assert returned_ids == expected_ids
+
+
+@pytest.mark.django_db
+def test_data_table_list_pagination_offset():
+    """Проверяет получение следующей части списка через offset."""
+
+    user = get_user_model().objects.create_user(
+        username="offset_user",
+        password="test_password",
+    )
+
+    tables = [
+        DataTable.objects.create(
+            owner=user,
+            name=f"Таблица {i}",
+        )
+        for i in range(5)
+    ]
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.get("/api/tables/?limit=2&offset=2")
+
+    assert response.status_code == 200
+    assert response.data["count"] == 5
+    assert len(response.data["results"]) == 2
+
+    returned_ids = [item["id"] for item in response.data["results"]]
+    expected_ids = [table.id for table in tables[2:4]]
+
+    assert returned_ids == expected_ids
+    assert response.data["next"] is not None
+    assert response.data["previous"] is not None
+
+
+@pytest.mark.django_db
+def test_data_table_list_returns_paginated_response():
+    """Проверяет структуру пагинированного ответа списка таблиц."""
+
+    user = get_user_model().objects.create_user(
+        username="pagination_user",
+        password="test_password",
+    )
+
+    DataTable.objects.create(
+        owner=user,
+        name="Таблица 1",
+    )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.get("/api/tables/")
+
+    assert response.status_code == 200
+    assert response.data["count"] == 1
+    assert response.data["next"] is None
+    assert response.data["previous"] is None
+    assert len(response.data["results"]) == 1
+    assert response.data["results"][0]["name"] == "Таблица 1"
+
+
+@pytest.mark.django_db
+def test_data_table_list_respects_limit_and_offset():
+    """Проверяет ограничение количества таблиц и смещение выборки."""
+
+    user = get_user_model().objects.create_user(
+        username="offset_user",
+        password="test_password",
+    )
+
+    for number in range(1, 6):
+        DataTable.objects.create(
+            owner=user,
+            name=f"Таблица {number}",
+        )
+
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.get("/api/tables/?limit=2&offset=2")
+
+    assert response.status_code == 200
+    assert response.data["count"] == 5
+    assert len(response.data["results"]) == 2
+    assert [table["name"] for table in response.data["results"]] == [
+        "Таблица 3",
+        "Таблица 4",
+    ]
+
+
+
+
+
+
+
+
+
