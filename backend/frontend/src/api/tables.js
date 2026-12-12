@@ -103,6 +103,26 @@ export async function getFields(tableId) {
 }
 
 
+export async function reorderFields(tableId, fieldIds) {
+  const response = await apiRequest(
+    `/api/tables/${tableId}/fields/reorder/`,
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ field_ids: fieldIds }),
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error('Не удалось изменить порядок полей.')
+  }
+
+  return response.json()
+}
+
+
 export async function createField(tableId, fieldData) {
   const response = await apiRequest(`/api/tables/${tableId}/fields/`, {
     method: 'POST',
@@ -193,15 +213,33 @@ export async function getOverdueRecords(tableId) {
 }
 
 
-export async function createRecord(tableId, values) {
+
+export async function createRecord(tableId, values, imageFiles = {}) {
+  const hasImages = Object.values(imageFiles).some(
+    files => files.length > 0
+  )
+
+  let body
+  const headers = {}
+
+  if (hasImages) {
+    body = new FormData()
+    body.append('values', JSON.stringify(values))
+
+    Object.entries(imageFiles).forEach(([fieldName, files]) => {
+      files.forEach(file => {
+        body.append(`images_${fieldName}`, file)
+      })
+    })
+  } else {
+    headers['Content-Type'] = 'application/json'
+    body = JSON.stringify({ values })
+  }
+
   const response = await apiRequest(`/api/tables/${tableId}/records/`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      values: values,
-    }),
+    headers,
+    body,
   })
 
   if (!response.ok) {
@@ -210,6 +248,7 @@ export async function createRecord(tableId, values) {
 
   return response.json()
 }
+
 
 
 export async function deleteRecord(tableId, recordId) {
@@ -236,17 +275,40 @@ async function handleApiError(response, defaultMessage) {
 }
 
 
-export async function updateRecord(tableId, recordId, values) {
+
+export async function updateRecord(
+  tableId,
+  recordId,
+  values,
+  imageFiles = {}
+) {
+  const hasImages = Object.values(imageFiles).some(
+    files => files.length > 0
+  )
+
+  let body
+  const headers = {}
+
+  if (hasImages) {
+    body = new FormData()
+    body.append('values', JSON.stringify(values))
+
+    Object.entries(imageFiles).forEach(([fieldName, files]) => {
+      files.forEach(file => {
+        body.append(`images_${fieldName}`, file)
+      })
+    })
+  } else {
+    headers['Content-Type'] = 'application/json'
+    body = JSON.stringify({ values })
+  }
+
   const response = await apiRequest(
     `/api/tables/${tableId}/records/${recordId}/`,
     {
       method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        values: values,
-      }),
+      headers,
+      body,
     }
   )
 
@@ -256,6 +318,7 @@ export async function updateRecord(tableId, recordId, values) {
 
   return response.json()
 }
+
 
 
 export async function refreshAccessToken() {
