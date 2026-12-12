@@ -369,6 +369,22 @@ button:hover {
   white-space: nowrap;
 }
 
+/* Перетаскивание полей таблиц */
+.table-wrapper th[draggable="true"] {
+  cursor: grab;
+  user-select: none;
+}
+
+.table-wrapper th[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.table-wrapper th.drag-over {
+  background-color: #dbeafe;
+  outline: 2px dashed #3b82f6;
+  outline-offset: -2px;
+}
+
 /* Выпадающий список */
 .tables-sorting select {
   min-width: 145px;
@@ -411,6 +427,53 @@ button:hover {
   .table-actions {
     display: none;
   }
+}
+
+/* image */
+.selected-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.selected-image {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100px;
+}
+
+.selected-image img {
+  width: 100px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #ddd;
+}
+
+.selected-image span {
+  width: 100%;
+  font-size: 12px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.table-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.table-images img {
+  width: 55px;
+  height: 55px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  cursor: pointer;
 }
 
 
