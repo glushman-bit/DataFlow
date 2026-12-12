@@ -4,6 +4,8 @@ from django.shortcuts import get_object_or_404
 from rest_framework import viewsets
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.decorators import action
+from rest_framework.response import Response
 
 from dataflow.models import DataField, DataRecord, DataTable
 from dataflow.pagination import DataFlowPagination
@@ -85,6 +87,48 @@ class DataFieldViewSet(viewsets.ModelViewSet):
             context["table"] = get_object_or_404(DataTable, pk=self.kwargs["table_id"], owner=self.request.user)
 
         return context
+
+    @action(detail=False, methods=["post"], url_path="reorder")
+    def reorder(self, request, *args, **kwargs):
+        """Изменяет порядок полей таблицы."""
+
+        table = get_object_or_404(
+            DataTable,
+            pk=self.kwargs["table_id"],
+            owner=request.user,
+        )
+
+        field_ids = request.data.get("field_ids")
+
+        if not isinstance(field_ids, list):
+            return Response(
+                {"field_ids": "Необходимо передать список ID полей."},
+                status=400,
+            )
+
+        fields = list(table.fields.all())
+
+        current_ids = {field.id for field in fields}
+
+        if (
+                len(field_ids) != len(current_ids)
+                or set(field_ids) != current_ids
+                or len(set(field_ids)) != len(field_ids)
+        ):
+            return Response(
+                {"field_ids": "Передан некорректный набор полей."},
+                status=400,
+            )
+
+        fields_by_id = {field.id: field for field in fields}
+
+        with transaction.atomic():
+            for order, field_id in enumerate(field_ids):
+                fields_by_id[field_id].order = order
+
+            DataField.objects.bulk_update(fields, ["order"])
+
+        return Response({"detail": "Порядок полей успешно изменён."})
 
 
 class DataRecordViewSet(viewsets.ModelViewSet):
