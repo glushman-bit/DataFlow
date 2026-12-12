@@ -63,7 +63,8 @@ function Settings({ initialTableId }) {
   useEffect(() => {
     async function loadTables() {
       try {
-        const data = await getTables()
+        const ordering = localStorage.getItem('tablesOrdering') || 'created_desc'
+        const data = await getTables(30, 0, ordering)
         setTables(data.results)
       } catch {
         setError('Не удалось загрузить список таблиц.')
@@ -545,6 +546,7 @@ function Settings({ initialTableId }) {
                   <option value="email">Электронная почта</option>
                   <option value="boolean">Да / Нет</option>
                   <option value="url">Ссылка</option>
+                  <option value="image">Изображения</option>
                 </select>
 
                 <label>
