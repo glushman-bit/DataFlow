@@ -15,6 +15,11 @@ urlpatterns = [
         "tables/<int:table_id>/fields/", DataFieldViewSet.as_view({"get": "list", "post": "create"}), name="data_fields"
     ),
     path(
+        "tables/<int:table_id>/fields/reorder/",
+        DataFieldViewSet.as_view({"post": "reorder"}),
+        name="data_fields_reorder",
+    ),
+    path(
         "tables/<int:table_id>/fields/<int:pk>/",
         DataFieldViewSet.as_view({"get": "retrieve", "put": "update", "patch": "partial_update", "delete": "destroy"}),
         name="table_field_detail",
@@ -26,11 +31,7 @@ urlpatterns = [
     ),
     path(
         "tables/<int:table_id>/records/overdue/",
-        DataRecordViewSet.as_view(
-            {
-                "get": "overdue",
-            }
-        ),
+        DataRecordViewSet.as_view({"get": "overdue",}),
         name="table_overdue",
     ),
     path(
