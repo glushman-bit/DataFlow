@@ -27,13 +27,29 @@ class DataTableViewSet(viewsets.ModelViewSet):
     pagination_class = DataFlowPagination
 
     def get_queryset(self):
-        """Возвращает только таблицы текущего пользователя."""
+        """Возвращает таблицы текущего пользователя с выбранной сортировкой."""
         # get_queryset() ограничивает доступ к записям конкретной таблицей и её владельцем.
 
         if getattr(self, "swagger_fake_view", False):
-            return DataTable.objects.none()
+            return DataField.objects.none()
 
-        return DataTable.objects.filter(owner=self.request.user).order_by("id")
+        queryset = DataTable.objects.filter(owner=self.request.user)
+
+        ordering_options = {
+            "created_desc": ("-created_at", "-id"),
+            "created_asc": ("created_at", "id"),
+            "name_desc": ("-name", "-id"),
+            "name_asc": ("name", "id")
+        }
+
+        ordering = self.request.query_params.get(
+            "ordering",
+            "created_desc"
+        )
+
+        return queryset.order_by(
+            *ordering_options.get(ordering, ordering_options["created_desc"])
+        )
 
     def perform_create(self, serializer):
         """При создании автоматически назначает владельца."""
@@ -182,5 +198,3 @@ class DataRecordViewSet(viewsets.ModelViewSet):
                     for image_path in image_paths
                 ]
             )
-
-
