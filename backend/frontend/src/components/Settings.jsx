@@ -1,4 +1,11 @@
-import { getFields, getTables, updateField, createField, deleteField } from '../api/tables'
+import {
+  getFields,
+  getTables,
+  updateTable,
+  updateField,
+  createField,
+  deleteField
+} from '../api/tables'
 import { useEffect, useState } from 'react'
 
 
@@ -25,7 +32,14 @@ function generateFieldName(label) {
 
 function Settings({ initialTableId }) {
   const [tables, setTables] = useState([])
-  const [selectedTableId, setSelectedTableId] = useState('')
+  const [selectedTableId, setSelectedTableId] = useState(
+    () => initialTableId ? String(initialTableId) : ''
+  )
+  const [tableName, setTableName] = useState('')
+  const [tableDescription, setTableDescription] = useState('')
+  const [tableSaving, setTableSaving] = useState(false)
+  const [tableSaveError, setTableSaveError] = useState('')
+  const [tableSaveSuccess, setTableSaveSuccess] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
   const [fields, setFields] = useState([])
@@ -36,6 +50,7 @@ function Settings({ initialTableId }) {
   const [saveError, setSaveError] = useState('')
   const [saveSuccess, setSaveSuccess] = useState('')
   const [isAddFieldOpen, setIsAddFieldOpen] = useState(false)
+  const [isEditTableOpen, setIsEditTableOpen] = useState(false)
   const [isAddingField, setIsAddingField] = useState(false)
   const [newFieldName, setNewFieldName] = useState('')
   const [newFieldLabel, setNewFieldLabel] = useState('')
@@ -49,7 +64,7 @@ function Settings({ initialTableId }) {
     async function loadTables() {
       try {
         const data = await getTables()
-        setTables(data)
+        setTables(data.results)
       } catch {
         setError('Не удалось загрузить список таблиц.')
       } finally {
@@ -61,11 +76,9 @@ function Settings({ initialTableId }) {
   }, [])
 
 
-  useEffect(() => {
-    if (initialTableId) {
-      setSelectedTableId(String(initialTableId))
-    }
-  }, [initialTableId])
+  const selectedTable = tables.find(
+    table => String(table.id) === selectedTableId
+  )
 
 
   useEffect(() => {
@@ -92,14 +105,51 @@ function Settings({ initialTableId }) {
     loadFields()
   }, [selectedTableId])
 
-  const selectedTable = tables.find(
-    table => String(table.id) === selectedTableId
-  )
 
   function prepareDateTimeSetting(value) {
     if (!value) return value
 
     return new Date(value).toISOString()
+  }
+
+
+  async function handleSaveTable() {
+    const name = tableName.trim()
+
+    if (!name) {
+      setTableSaveError('Название таблицы не может быть пустым.')
+      return
+    }
+
+    try {
+      setTableSaving(true)
+      setTableSaveError('')
+      setTableSaveSuccess('')
+
+      const updatedTable = await updateTable(selectedTableId, {
+        name,
+        description: tableDescription.trim(),
+      })
+
+      setTables(prevTables =>
+        prevTables.map(table =>
+          table.id === updatedTable.id ? updatedTable : table
+        )
+      )
+
+      setTableSaveSuccess('Информация о таблице успешно сохранена.')
+      setIsEditTableOpen(false)
+    } catch (error) {
+      const details = error.details
+
+      if (details?.name) {
+        setTableSaveError(details.name.join(' '))
+      } else {
+        setTableSaveError(error.message || 'Не удалось сохранить изменения.')
+      }
+    } finally {
+      setTableSaving(false)
+    }
   }
 
 
@@ -366,6 +416,87 @@ function Settings({ initialTableId }) {
         {selectedTable && (
           <div className="selected-table">
             <h4>{selectedTable.name}</h4>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (!isEditTableOpen && selectedTable) {
+                  setTableName(selectedTable.name)
+                  setTableDescription(selectedTable.description || '')
+                }
+
+                setIsEditTableOpen(prev => !prev)
+                setTableSaveError('')
+                setTableSaveSuccess('')
+              }}
+            >
+              {isEditTableOpen
+                ? 'Скрыть форму'
+                : 'Изменить основную информацию'}
+            </button>
+
+            {isEditTableOpen && (
+              <div className="edit-field-form">
+                <h3>Основная информация</h3>
+
+                <label>
+                  Название таблицы:
+                  <input
+                    type="text"
+                    value={tableName}
+                    onChange={event => {
+                      setTableName(event.target.value)
+                      setTableSaveError('')
+                      setTableSaveSuccess('')
+                    }}
+                  />
+                </label>
+
+                <label>
+                  Описание таблицы:
+                  <textarea
+                    value={tableDescription}
+                    onChange={event => {
+                      setTableDescription(event.target.value)
+                      setTableSaveError('')
+                      setTableSaveSuccess('')
+                    }}
+                    placeholder="Описание таблицы (необязательно)"
+                  />
+                </label>
+
+                <div className="form-actions">
+                  <button
+                    type="button"
+                    onClick={handleSaveTable}
+                    disabled={tableSaving}
+                  >
+                    {tableSaving ? 'Сохранение...' : 'Сохранить изменения'}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTableName(selectedTable.name)
+                      setTableDescription(selectedTable.description || '')
+                      setIsEditTableOpen(false)
+                      setTableSaveError('')
+                    }}
+                    disabled={tableSaving}
+                  >
+                    Отмена
+                  </button>
+                </div>
+
+                {tableSaveError && (
+                  <p className="error">{tableSaveError}</p>
+                )}
+
+                {tableSaveSuccess && (
+                  <p className="success">{tableSaveSuccess}</p>
+                )}
+              </div>
+            )}
 
             <h3>Поля таблицы</h3>
 

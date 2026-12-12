@@ -83,7 +83,7 @@ function App() {
                             Список таблиц
                           </button>
 
-                          {recentTables.map((table, index) => (
+                          {recentTables.map((table) => (
                             <button
                               key={table.id}
                               className="add-table-menu-button"

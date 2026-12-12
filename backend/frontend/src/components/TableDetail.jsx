@@ -102,8 +102,8 @@ function TableDetail({ table }) {
         ])
 
         setFields(data)
-        setRecords(recordsData)
-        setOverdueRecords(overdueData)
+        setRecords(recordsData.results)
+        setOverdueRecords(overdueData.results)
 
         setNewRecordValues(getInitialRecordValues(data))
 

@@ -18,12 +18,16 @@ export async function login(username, password) {
 }
 
 
-export async function getTables() {
-  const response = await apiRequest('/api/tables/')
+export async function getTables(
+  limit = 30,
+  offset = 0,
+  ordering = 'created_desc'
+) {
+  const response = await apiRequest(
+    `/api/tables/?limit=${limit}&offset=${offset}&ordering=${ordering}`
+  )
 
-  if (!response.ok) {
-    throw new Error('Не удалось загрузить таблицы.')
-  }
+  if (!response.ok) throw new Error('Не удалось загрузить таблицы.')
 
   return response.json()
 }
@@ -43,6 +47,31 @@ export async function createTable(name, description="") {
 
   if (!response.ok) {
     throw new Error('Не удалось создать таблицу.')
+  }
+
+  return response.json()
+}
+
+
+export async function updateTable(tableId, tableData) {
+  const response = await apiRequest(
+    `/api/tables/${tableId}/`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(tableData),
+    }
+  )
+
+  if (!response.ok) {
+    const errorData = await response.json()
+
+    const error = new Error('Не удалось обновить таблицу.')
+    error.details = errorData
+
+    throw error
   }
 
   return response.json()

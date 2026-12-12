@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import TableDetail from './TableDetail'
 import { getTables, createTable, deleteTable } from '../api/tables'
@@ -16,20 +16,89 @@ function TableList({
   const [newTableName, setNewTableName] = useState('')
   const [newTableDescription, setNewTableDescription] = useState('')
   const [tableToDelete, setTableToDelete] = useState(null)
+  const [isLoading, setIsLoading] = useState(false)    // isLoading — выполняется ли запрос
+  const [hasMore, setHasMore] = useState(true)    // hasMore — остались ли ещё таблицы для загрузки
+  const [nextOffset, setNextOffset] = useState(0)   // nextOffset — с какой позиции загружать следующую порцию
+  const tablesContainerRef = useRef(null)
+  const observerTargetRef = useRef(null)
+  const [ordering, setOrdering] = useState('created_desc')
+
 
   useEffect(() => {
     async function loadTables() {
-      try {
-        const data = await getTables()
+      setIsLoading(true)
+      setTables([])
+      setNextOffset(0)
+      setHasMore(true)
 
-        setTables(data)
+      try {
+        const data = await getTables(30, 0, ordering)
+
+        setTables(data.results)
+        setNextOffset(data.results.length)
+        setHasMore(data.next !== null)
       } catch (error) {
         console.error(error.message)
+      } finally {
+        setIsLoading(false)
       }
     }
 
     loadTables()
-  }, [])
+  }, [ordering])
+
+
+  useEffect(() => {
+    const container = tablesContainerRef.current
+    const target = observerTargetRef.current
+
+    if (!container || !target || !hasMore || isLoading) {
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      async (entries) => {
+        if (!entries[0].isIntersecting || isLoading) {
+          return
+        }
+
+        try {
+          setIsLoading(true)
+
+          const data = await getTables(30, nextOffset, ordering)
+
+          setTables((prevTables) => {
+            const existingIds = new Set(
+              prevTables.map((table) => table.id)
+            )
+
+            const newTables = data.results.filter(
+              (table) => !existingIds.has(table.id)
+            )
+
+            return [...prevTables, ...newTables]
+          })
+
+          setNextOffset((prevOffset) => prevOffset + data.results.length)
+          setHasMore(data.next !== null)
+
+        } catch (error) {
+          console.error(error.message)
+        } finally {
+          setIsLoading(false)
+        }
+      },
+      {
+        root: container,
+        rootMargin: '100px',
+        threshold: 0,
+      }
+    )
+
+    observer.observe(target)
+
+    return () => observer.disconnect()
+  }, [hasMore, isLoading, nextOffset, ordering])
 
 
   async function handleAddTable() {
@@ -43,7 +112,10 @@ function TableList({
       const description = newTableDescription.trim()
       const newTable = await createTable(name, description)
 
-      setTables((prevTables) => [...prevTables, newTable])
+      setTables((prevTables) => [
+        newTable,
+        ...prevTables.filter((table) => table.id !== newTable.id),
+      ])
       setNewTableName('')
       setNewTableDescription('')
       onCloseCreateModal()
@@ -120,8 +192,23 @@ function TableList({
                 table={selectedTable}
             />
         ) : (
-            <div className="table-list">
+            <div className="table-list" ref={tablesContainerRef}>
               <h2>Мои таблицы</h2>
+
+              <div className="tables-sorting">
+                <label htmlFor="table-ordering">Сортировка:</label>
+
+                <select
+                  id="table-ordering"
+                  value={ordering}
+                  onChange={(event) => setOrdering(event.target.value)}
+                >
+                  <option value="created_desc">Новые сначала</option>
+                  <option value="created_asc">Старые сначала</option>
+                  <option value="name_asc">Название А–Я</option>
+                  <option value="name_desc">Название Я–А</option>
+                </select>
+              </div>
 
               <div className="tables-list">
                 <div className="tables-header">
@@ -156,13 +243,17 @@ function TableList({
                               event.stopPropagation()
                               setTableToDelete(table)
                             }}
-                            title="Удалить запись"
+                            title="Удалить таблицу"
                         >
                           ×
                         </button>
                       </div>
                     </div>
                 ))}
+
+                <div ref={observerTargetRef} />
+
+                {isLoading && <p>Загрузка таблиц...</p>}
 
                 {tableToDelete && (
                     <div className="modal-overlay">
