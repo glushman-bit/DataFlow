@@ -21,8 +21,13 @@ function TableList({
   const [nextOffset, setNextOffset] = useState(0)   // nextOffset — с какой позиции загружать следующую порцию
   const tablesContainerRef = useRef(null)
   const observerTargetRef = useRef(null)
-  const [ordering, setOrdering] = useState('created_desc')
+  const [ordering, setOrdering] = useState(
+      () => localStorage.getItem('tablesOrdering') || 'created_desc'
+  )
 
+  useEffect(() => {
+    localStorage.setItem('tablesOrdering', ordering)
+  }, [ordering])
 
   useEffect(() => {
     async function loadTables() {
