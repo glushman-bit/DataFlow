@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import {
   getFields,
   deleteField,
+  reorderFields,
   getRecords,
   getOverdueRecords,
   createRecord,
@@ -69,6 +70,8 @@ function getInitialRecordValues(fields) {
 
 function TableDetail({ table }) {
   const [fields, setFields] = useState([])
+  const [draggedFieldId, setDraggedFieldId] = useState(null)
+  const [dragOverFieldId, setDragOverFieldId] = useState(null)
   const [records, setRecords] = useState([])
   const [overdueRecords, setOverdueRecords] = useState([])
   const [isLoading, setIsLoading] = useState(true)
@@ -87,6 +90,55 @@ function TableDetail({ table }) {
   const [editError, setEditError] = useState('')
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
   const [isOverdueModalOpen, setIsOverdueModalOpen] = useState(false)
+  const [imageFiles, setImageFiles] = useState({})
+
+
+  const handleDragStart = (fieldId) => {
+      setDraggedFieldId(fieldId)
+    }
+
+  const handleDragOver = (event, fieldId) => {
+      event.preventDefault()
+      setDragOverFieldId(fieldId)
+    }
+
+  const handleDrop = async (targetFieldId) => {
+      if (
+        draggedFieldId === null ||
+        draggedFieldId === targetFieldId
+      ) {
+        setDraggedFieldId(null)
+        setDragOverFieldId(null)
+        return
+      }
+
+      const oldFields = [...fields]
+      const newFields = [...fields]
+
+      const draggedIndex = newFields.findIndex(
+        field => field.id === draggedFieldId
+      )
+      const targetIndex = newFields.findIndex(
+        field => field.id === targetFieldId
+      )
+
+      const [movedField] = newFields.splice(draggedIndex, 1)
+      newFields.splice(targetIndex, 0, movedField)
+
+      setFields(newFields)
+      setDraggedFieldId(null)
+      setDragOverFieldId(null)
+
+      try {
+        await reorderFields(
+          table.id,
+          newFields.map(field => field.id)
+        )
+      } catch (error) {
+        setFields(oldFields)
+        setError(error.message)
+      }
+    }
 
 
   useEffect(() => {
@@ -459,10 +511,11 @@ function TableDetail({ table }) {
 
       const preparedValues = prepareRecordValues(newRecordValues, fields)
 
-      const newRecord = await createRecord(table.id, preparedValues)
+      const newRecord = await createRecord(table.id, preparedValues, imageFiles)
 
       setRecords([...records, newRecord])
       setNewRecordValues(getInitialRecordValues(fields))
+      setImageFiles({})
       setIsAddModalOpen(false)
 
     } catch (error) {
@@ -487,7 +540,8 @@ function TableDetail({ table }) {
       const updatedRecord = await updateRecord(
         table.id,
         editingRecordId,
-        preparedRecord
+        preparedRecord,
+        imageFiles
       )
 
       setRecords(
@@ -498,13 +552,16 @@ function TableDetail({ table }) {
         )
       )
 
+
+
       const overdueData = await getOverdueRecords(table.id)
-      setOverdueRecords(overdueData)
+      setOverdueRecords(overdueData.results)
 
       setEditingRecordId(null)
       setNewRecordValues({})
       setIsEditModalOpen(false)
       setError('')
+      setImageFiles({})
 
     } catch (error) {
       if (error.details?.values) {
@@ -573,6 +630,7 @@ function TableDetail({ table }) {
               className="add-button"
               onClick={() => {
                 setNewRecordValues(getInitialRecordValues(fields))
+                setImageFiles({})
                 setFieldErrors({})
                 setError('')
                 setIsAddModalOpen(true)
@@ -591,7 +649,18 @@ function TableDetail({ table }) {
                 <thead>
                   <tr>
                     {fields.map((field) => (
-                      <th key={field.id}>
+                      <th
+                        key={field.id}
+                        draggable
+                        onDragStart={() => handleDragStart(field.id)}
+                        onDragOver={(event) => handleDragOver(event, field.id)}
+                        onDrop={() => handleDrop(field.id)}
+                        className={
+                          dragOverFieldId === field.id
+                            ? 'drag-over'
+                            : ''
+                        }
+                      >
                         {field.label}
                       </th>
                     ))}
@@ -612,15 +681,27 @@ function TableDetail({ table }) {
                     >
                       {fields.map((field) => (
                         <td key={field.id}>
-                          {field.field_type === 'boolean'
-                            ? record.values[field.name] === true
+                          {field.field_type === 'image' ? (
+                            <div className="table-images">
+                              {(record.values[field.name] || []).map((image, index) => (
+                                <img
+                                  key={`${image}-${index}`}
+                                  src={`http://localhost:8000/media/${image}`}
+                                  alt={`Изображение ${index + 1}`}
+                                />
+                              ))}
+                            </div>
+                          ) : field.field_type === 'boolean' ? (
+                            record.values[field.name] === true
                               ? 'Да'
                               : record.values[field.name] === false
                                 ? 'Нет'
                                 : ''
-                            : field.field_type === 'datetime'
-                              ? formatDateTime(record.values[field.name])
-                              : record.values[field.name]}
+                          ) : field.field_type === 'datetime' ? (
+                            formatDateTime(record.values[field.name])
+                          ) : (
+                            record.values[field.name]
+                          )}
                         </td>
                       ))}
 
@@ -656,6 +737,7 @@ function TableDetail({ table }) {
               if (!isAddingRecord) {
                 setIsAddModalOpen(false)
                 setNewRecordValues(getInitialRecordValues(fields))
+                setImageFiles({})
                 setFieldErrors({})
                 setError('')
               }
@@ -798,7 +880,37 @@ function TableDetail({ table }) {
                       )}
                     </label>
 
-                    {field.field_type === 'boolean' ? (
+                    {field.field_type === 'image' ? (
+                      <>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          onChange={event => {
+                            const files = Array.from(event.target.files || [])
+
+                            setImageFiles(prev => ({
+                              ...prev,
+                              [field.name]: files,
+                            }))
+                          }}
+                        />
+
+                        {imageFiles[field.name]?.length > 0 && (
+                          <div className="selected-images">
+                            {imageFiles[field.name].map((file, index) => (
+                              <div className="selected-image" key={`${file.name}-${index}`}>
+                                <img
+                                  src={URL.createObjectURL(file)}
+                                  alt={file.name}
+                                />
+                                <span>{file.name}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    ) : field.field_type === 'boolean' ? (
                       <select
                         value={
                           newRecordValues[field.name] === undefined ||
