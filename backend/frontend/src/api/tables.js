@@ -213,7 +213,6 @@ export async function getOverdueRecords(tableId) {
 }
 
 
-
 export async function createRecord(tableId, values, imageFiles = {}) {
   const hasImages = Object.values(imageFiles).some(
     files => files.length > 0
@@ -250,7 +249,6 @@ export async function createRecord(tableId, values, imageFiles = {}) {
 }
 
 
-
 export async function deleteRecord(tableId, recordId) {
   const response = await apiRequest(
     `/api/tables/${tableId}/records/${recordId}/`,
@@ -273,7 +271,6 @@ async function handleApiError(response, defaultMessage) {
 
   throw error
 }
-
 
 
 export async function updateRecord(
@@ -370,4 +367,22 @@ async function apiRequest(url, options = {}) {
   }
 
   return response
+}
+
+
+export async function downloadRecordImage(tableId, recordId, fieldName, imagePath) {
+  const params = new URLSearchParams({
+    field: fieldName,
+    path: imagePath,
+  })
+
+  const response = await apiRequest(
+    `/api/tables/${tableId}/records/${recordId}/download-image/?${params}`
+  )
+
+  if (!response.ok) {
+    throw new Error('Не удалось скачать изображение.')
+  }
+
+  return response.blob()
 }
