@@ -18,6 +18,7 @@ from dataflow.serializers import (
 
 from .services.deadlines import get_overdue_records
 from .services.filters import filter_records
+from .services.images import delete_image_and_thumbnail
 from .services.ordering import order_records
 from .services.search import search_records
 
@@ -239,7 +240,7 @@ class DataRecordViewSet(viewsets.ModelViewSet):
 
             transaction.on_commit(
                 lambda: [
-                    default_storage.delete(image_path)
+                    delete_image_and_thumbnail(image_path)
                     for image_path in image_paths
                 ]
             )
