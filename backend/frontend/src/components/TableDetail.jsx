@@ -349,6 +349,24 @@ function TableDetail({ table }) {
     return inputTypes[fieldType] || 'text'
   }
 
+  function getSafeUrl(value) {
+    if (typeof value !== 'string' || !value.trim()) {
+      return null
+    }
+
+    try {
+      const url = new URL(value.trim())
+
+      if (!['http:', 'https:'].includes(url.protocol)) {
+        return null
+      }
+
+      return url.href
+    } catch {
+      return null
+    }
+  }
+
   function prepareRecordValues(values, fields) {
     const preparedValues = { ...values }
 
@@ -840,17 +858,24 @@ function TableDetail({ table }) {
                                 )
                               })}
                             </div>
-                          ) : field.field_type === 'boolean' ? (
-                            record.values[field.name] === true
-                              ? 'Да'
-                              : record.values[field.name] === false
-                                ? 'Нет'
-                                : ''
-                          ) : field.field_type === 'datetime' ? (
-                            formatDateTime(record.values[field.name])
-                          ) : (
-                            record.values[field.name]
-                          )}
+                              ) : field.field_type === 'datetime' ? (
+                                formatDateTime(record.values[field.name])
+                              ) : field.field_type === 'url' ? (
+                                getSafeUrl(record.values[field.name]) ? (
+                                  <a
+                                    href={getSafeUrl(record.values[field.name])}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    title={record.values[field.name]}
+                                  >
+                                    {record.values[field.name]}
+                                  </a>
+                                ) : (
+                                  record.values[field.name]
+                                )
+                              ) : (
+                                record.values[field.name]
+                              )}
                         </td>
                       ))}
 
@@ -1309,7 +1334,19 @@ function TableDetail({ table }) {
                                     : ''
                                 : field.field_type === 'datetime'
                                   ? formatDateTime(record.values[field.name])
-                                  : record.values[field.name]}
+                                  : field.field_type === 'url'
+                                    ? getSafeUrl(record.values[field.name])
+                                      ? (
+                                        <a
+                                          href={getSafeUrl(record.values[field.name])}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                        >
+                                          {record.values[field.name]}
+                                        </a>
+                                      )
+                                      : record.values[field.name]
+                                    : record.values[field.name]}
                             </td>
                           ))}
                         </tr>
