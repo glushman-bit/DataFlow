@@ -1,10 +1,11 @@
 from django.core.files.storage import default_storage
 from django.db import transaction
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404
-from rest_framework import viewsets
+from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
-from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from dataflow.models import DataField, DataRecord, DataTable
@@ -242,3 +243,53 @@ class DataRecordViewSet(viewsets.ModelViewSet):
                     for image_path in image_paths
                 ]
             )
+
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="download-image",
+    )
+    def download_image(self, request, *args, **kwargs):
+        """Скачивает изображение, принадлежащее записи текущей таблицы."""
+
+        record = self.get_object()
+
+        field_name = request.query_params.get("field")
+        image_path = request.query_params.get("path")
+
+        if not field_name or not image_path:
+            return Response(
+                {"detail": "Не указано изображение для скачивания."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        image_field = record.table.fields.filter(
+            name=field_name,
+            field_type="image",
+        ).first()
+
+        if image_field is None:
+            return Response(
+                {"detail": "Поле изображений не найдено."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if image_path not in record.values.get(field_name, []):
+            return Response(
+                {"detail": "Изображение не принадлежит этой записи."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if not default_storage.exists(image_path):
+            return Response(
+                {"detail": "Файл не найден."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        file = default_storage.open(image_path, "rb")
+
+        return FileResponse(
+            file,
+            as_attachment=True,
+            filename=image_path.rsplit("/", 1)[-1],
+        )
