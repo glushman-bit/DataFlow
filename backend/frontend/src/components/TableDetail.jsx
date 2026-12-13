@@ -96,6 +96,12 @@ function TableDetail({ table }) {
   const [selectedImage, setSelectedImage] = useState(null)
   const [zoomLevel, setZoomLevel] = useState(1)
 
+  const [hasMoreRecords, setHasMoreRecords] = useState(true)
+  const [isLoadingMore, setIsLoadingMore] = useState(false)
+  const [recordsOffset, setRecordsOffset] = useState(0)
+
+  const [loadMoreError, setLoadMoreError] = useState('')
+
   function closeImageViewer() {
     setSelectedImage(null)
     setZoomLevel(1)
@@ -109,7 +115,7 @@ function TableDetail({ table }) {
     setZoomLevel((prev) => Math.max(prev - 0.25, 0.25))
   }
 
-async function handleSaveImage() {
+  async function handleSaveImage() {
   try {
     const blob = await downloadRecordImage(
       table.id,
@@ -225,32 +231,34 @@ async function handleSaveImage() {
     }
 
   useEffect(() => {
-    async function loadFields() {
-      try {
-        setIsLoading(true)
-        setError('')
+  async function loadFields() {
+    try {
+      setIsLoading(true)
+      setError('')
 
-        const [data, recordsData, overdueData] = await Promise.all([
-          getFields(table.id),
-          getRecords(table.id),
-          getOverdueRecords(table.id),
-        ])
+      const [data, recordsData, overdueData] = await Promise.all([
+        getFields(table.id),
+        getRecords(table.id, 30, 0),
+        getOverdueRecords(table.id),
+      ])
 
-        setFields(data)
-        setRecords(recordsData.results)
-        setOverdueRecords(overdueData.results)
+      setFields(data)
+      setRecords(recordsData.results)
+      setRecordsOffset(recordsData.results.length)
+      setHasMoreRecords(Boolean(recordsData.next))
+      setOverdueRecords(overdueData.results)
 
-        setNewRecordValues(getInitialRecordValues(data))
+      setNewRecordValues(getInitialRecordValues(data))
 
-      } catch (error) {
-        setError(error.message)
-      } finally {
-        setIsLoading(false)
-      }
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setIsLoading(false)
     }
+  }
 
-    loadFields()
-  }, [table.id])
+  loadFields()
+}, [table.id])
 
   useEffect(() => {
     function handleEscape(event) {
@@ -335,6 +343,7 @@ async function handleSaveImage() {
       phone: 'tel',
       email: 'email',
       url: 'url',
+      image: 'image',
     }
 
     return inputTypes[fieldType] || 'text'
@@ -567,6 +576,41 @@ async function handleSaveImage() {
     }
   }
 
+  async function loadMoreRecords() {
+    if (!hasMoreRecords || isLoadingMore) return
+
+    try {
+      setLoadMoreError('')
+      setIsLoadingMore(true)
+
+      const recordsData = await getRecords(table.id, 30, recordsOffset)
+
+      setRecords((prevRecords) => [
+        ...prevRecords,
+        ...recordsData.results,
+      ])
+
+      setRecordsOffset((prevOffset) => prevOffset + recordsData.results.length)
+      setHasMoreRecords(Boolean(recordsData.next))
+    } catch (error) {
+      setLoadMoreError(error.message)
+    } finally {
+      setIsLoadingMore(false)
+    }
+  }
+
+  function handleRecordsScroll(event) {
+    const container = event.currentTarget
+
+    const isNearBottom =
+      container.scrollTop + container.clientHeight >=
+      container.scrollHeight - 100
+
+    if (isNearBottom && !loadMoreError) {
+      loadMoreRecords()
+    }
+  }
+
   function handleEditRecord(record) {
     setEditingRecordId(record.id)
     const currentFieldNames = new Set(fields.map(field => field.name))
@@ -596,7 +640,8 @@ async function handleSaveImage() {
 
       const newRecord = await createRecord(table.id, preparedValues, imageFiles)
 
-      setRecords([...records, newRecord])
+      setRecords((prevRecords) => [newRecord, ...prevRecords])
+      setRecordsOffset((prevOffset) => prevOffset + 1)
       setNewRecordValues(getInitialRecordValues(fields))
       setImageFiles({})
       setIsAddModalOpen(false)
@@ -727,10 +772,14 @@ async function handleSaveImage() {
           {records.length === 0 ? (
             <p>В таблице пока нет записей.</p>
           ) : (
-            <div className="table-wrapper">
+            <div className="table-wrapper"
+            onScroll={handleRecordsScroll}
+            >
               <table>
                 <thead>
                   <tr>
+                    <th className="row-number-column">#</th>
+
                     {fields.map((field) => (
                       <th
                         key={field.id}
@@ -753,7 +802,7 @@ async function handleSaveImage() {
                 </thead>
 
                 <tbody>
-                  {records.map((record) => (
+                  {records.map((record, index) => (
                     <tr
                       key={record.id}
                       className={
@@ -762,6 +811,7 @@ async function handleSaveImage() {
                           : ''
                       }
                     >
+                      <td className="row-number-column">{index + 1}</td>
                       {fields.map((field) => (
                         <td key={field.id}>
                           {field.field_type === 'image' ? (
@@ -826,6 +876,26 @@ async function handleSaveImage() {
                   ))}
                 </tbody>
               </table>
+
+              {isLoadingMore && (
+                <div className="records-loading">
+                  Загрузка записей...
+                </div>
+              )}
+
+              {loadMoreError && (
+                <div className="records-loading-error">
+                  <span>{loadMoreError}</span>
+
+                  <button
+                    type="button"
+                    onClick={loadMoreRecords}
+                  >
+                    Повторить
+                  </button>
+                </div>
+              )}
+
             </div>
           )}
 
