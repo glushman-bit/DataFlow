@@ -24,6 +24,7 @@ function TableList({
   const [ordering, setOrdering] = useState(
       () => localStorage.getItem('tablesOrdering') || 'created_desc'
   )
+  const [loadMoreError, setLoadMoreError] = useState('')
 
   useEffect(() => {
     localStorage.setItem('tablesOrdering', ordering)
@@ -52,12 +53,15 @@ function TableList({
     loadTables()
   }, [ordering])
 
+  async function retryLoadTables() {
+    setLoadMoreError('')
+  }
 
   useEffect(() => {
     const container = tablesContainerRef.current
     const target = observerTargetRef.current
 
-    if (!container || !target || !hasMore || isLoading) {
+    if (!container || !target || !hasMore || isLoading || loadMoreError) {
       return
     }
 
@@ -88,7 +92,7 @@ function TableList({
           setHasMore(data.next !== null)
 
         } catch (error) {
-          console.error(error.message)
+          setLoadMoreError(error.message)
         } finally {
           setIsLoading(false)
         }
@@ -103,7 +107,7 @@ function TableList({
     observer.observe(target)
 
     return () => observer.disconnect()
-  }, [hasMore, isLoading, nextOffset, ordering])
+  }, [hasMore, isLoading, nextOffset, ordering, loadMoreError])
 
 
   async function handleAddTable() {
@@ -197,7 +201,7 @@ function TableList({
                 table={selectedTable}
             />
         ) : (
-            <div className="table-list" ref={tablesContainerRef}>
+            <div className="table-list">
               <h2>Мои таблицы</h2>
 
               <div className="tables-sorting">
@@ -215,27 +219,31 @@ function TableList({
                 </select>
               </div>
 
-              <div className="tables-list">
+              <div className="tables-list" ref={tablesContainerRef}>
                 <div className="tables-header">
+                  <span>#</span>
                   <span>Название таблицы</span>
                   <span>Описание</span>
                   <span>Действия</span>
                 </div>
 
-                {tables.map((table) => (
+                {tables.map((table, index) => (
                     <div className="table-row" key={table.id}>
-                  <span
-                      className="table-name"
-                      onClick={() => {
-                        setSelectedTable(table)
-                        setRecentTables((prev) => [
-                          table,
-                          ...prev.filter((item) => item.id !== table.id)
-                        ].slice(0, 3))
-                      }}
-                  >
-                    {table.name}
-                  </span>
+                      <span className="table-index">
+                        {index + 1}
+                      </span>
+                      <span
+                          className="table-name"
+                          onClick={() => {
+                            setSelectedTable(table)
+                            setRecentTables((prev) => [
+                              table,
+                              ...prev.filter((item) => item.id !== table.id)
+                            ].slice(0, 3))
+                          }}
+                      >
+                        {table.name}
+                      </span>
 
                       <span className="table-description">
                     {table.description || '—'}
@@ -259,6 +267,19 @@ function TableList({
                 <div ref={observerTargetRef} />
 
                 {isLoading && <p>Загрузка таблиц...</p>}
+
+                {loadMoreError && (
+                  <div className="tables-loading-error">
+                    <span>{loadMoreError}</span>
+
+                    <button
+                      type="button"
+                      onClick={retryLoadTables}
+                    >
+                      Повторить
+                    </button>
+                  </div>
+                )}
 
                 {tableToDelete && (
                     <div className="modal-overlay">
