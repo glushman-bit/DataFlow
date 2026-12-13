@@ -863,6 +863,7 @@ function TableDetail({ table }) {
                               ) : field.field_type === 'url' ? (
                                 getSafeUrl(record.values[field.name]) ? (
                                   <a
+                                    className="table-link"
                                     href={getSafeUrl(record.values[field.name])}
                                     target="_blank"
                                     rel="noopener noreferrer"
@@ -1338,6 +1339,7 @@ function TableDetail({ table }) {
                                     ? getSafeUrl(record.values[field.name])
                                       ? (
                                         <a
+                                          className="table-link"
                                           href={getSafeUrl(record.values[field.name])}
                                           target="_blank"
                                           rel="noopener noreferrer"

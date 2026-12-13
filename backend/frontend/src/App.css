@@ -1579,3 +1579,24 @@ button:hover {
 .tables-loading-error button:hover {
   background: #fef2f2;
 }
+
+/* Стили для ссылок */
+
+.table-link {
+  color: #2563eb;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  transition: color 0.2s ease, text-decoration-color 0.2s ease;
+}
+
+.table-link:hover {
+  color: #1d4ed8;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.table-link:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+  border-radius: 2px;
+}
