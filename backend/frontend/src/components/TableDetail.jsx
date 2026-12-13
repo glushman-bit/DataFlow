@@ -91,16 +91,92 @@ function TableDetail({ table }) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
   const [isOverdueModalOpen, setIsOverdueModalOpen] = useState(false)
   const [imageFiles, setImageFiles] = useState({})
+  const [selectedImage, setSelectedImage] = useState(null)
+  const [zoomLevel, setZoomLevel] = useState(1)
+
+  function closeImageViewer() {
+    setSelectedImage(null)
+    setZoomLevel(1)
+  }
+
+
+  function zoomIn() {
+    setZoomLevel((prev) => Math.min(prev + 0.25, 3))
+  }
+
+
+  function zoomOut() {
+    setZoomLevel((prev) => Math.max(prev - 0.25, 0.25))
+  }
+
+
+  function handleSaveImage() {
+    const link = document.createElement('a')
+
+    link.href = selectedImage
+    link.download = selectedImage.split('/').pop() || 'image.jpg'
+    link.target = '_blank'
+
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+  }
+
+
+  function handlePrintImage() {
+    const printWindow = window.open('', '_blank')
+
+    if (!printWindow) {
+      setError('Разрешите открытие всплывающих окон для печати.')
+      return
+    }
+
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Печать фотографии</title>
+          <style>
+            body {
+              margin: 0;
+              display: flex;
+              justify-content: center;
+              align-items: center;
+              min-height: 100vh;
+            }
+            img {
+              max-width: 100%;
+              max-height: 100vh;
+              object-fit: contain;
+            }
+            @media print {
+              img {
+                max-width: 100%;
+                max-height: 100vh;
+              }
+            }
+          </style>
+        </head>
+        <body>
+          <img src="${selectedImage}" onload="window.print()">
+        </body>
+      </html>
+    `)
+
+    printWindow.document.close()
+  }
 
 
   const handleDragStart = (fieldId) => {
       setDraggedFieldId(fieldId)
     }
 
+
   const handleDragOver = (event, fieldId) => {
       event.preventDefault()
       setDragOverFieldId(fieldId)
     }
+
 
   const handleDrop = async (targetFieldId) => {
       if (
@@ -496,6 +572,7 @@ function TableDetail({ table }) {
     )
 
     setNewRecordValues(currentValues)
+    setImageFiles({})
     setEditFieldErrors({})
     setEditError('')
     setError('')
@@ -688,6 +765,11 @@ function TableDetail({ table }) {
                                   key={`${image}-${index}`}
                                   src={`http://localhost:8000/media/${image}`}
                                   alt={`Изображение ${index + 1}`}
+                                  onClick={() => {
+                                    setZoomLevel(1)
+                                    setSelectedImage(`http://localhost:8000/media/${image}`)
+                                  }}
+                                  title="Открыть изображение"
                                 />
                               ))}
                             </div>
@@ -766,7 +848,61 @@ function TableDetail({ table }) {
                       {getFieldHint(field)}
                     </p>
 
-                    {field.field_type === 'boolean' ? (
+                    {field.field_type === 'image' ? (
+                      <>
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          multiple
+                          onChange={event => {
+                            const files = Array.from(event.target.files || [])
+
+                              setImageFiles(prev => ({
+                                ...prev,
+                                [field.name]: [
+                                  ...(prev[field.name] || []),
+                                  ...files,
+                                ],
+                              }))
+
+                            event.target.value = ''
+                          }}
+                        />
+
+                        {imageFiles[field.name]?.length > 0 && (
+                          <div className="selected-images">
+                            {imageFiles[field.name].map((file, index) => (
+                              <div
+                                className="selected-image"
+                                key={`${file.name}-${file.size}-${index}`}
+                              >
+                                <img
+                                  src={URL.createObjectURL(file)}
+                                  alt={file.name}
+                                />
+
+                                <button
+                                  type="button"
+                                  className="remove-image-button"
+                                  onClick={() => {
+                                    setImageFiles(prev => ({
+                                      ...prev,
+                                      [field.name]: prev[field.name].filter(
+                                        (_, fileIndex) => fileIndex !== index
+                                      ),
+                                    }))
+                                  }}
+                                >
+                                  ×
+                                </button>
+
+                                <span>{file.name}</span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
+                    ) : field.field_type === 'boolean' ? (
                       <select
                         value={
                           newRecordValues[field.name] === undefined ||
@@ -880,37 +1016,91 @@ function TableDetail({ table }) {
                       )}
                     </label>
 
-                    {field.field_type === 'image' ? (
-                      <>
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          multiple
-                          onChange={event => {
-                            const files = Array.from(event.target.files || [])
+                      {field.field_type === 'image' ? (
+                        <>
+                          <input
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp"
+                            multiple
+                            onChange={event => {
+                              const files = Array.from(event.target.files || [])
 
-                            setImageFiles(prev => ({
-                              ...prev,
-                              [field.name]: files,
-                            }))
-                          }}
-                        />
+                              setImageFiles(prev => ({
+                                ...prev,
+                                [field.name]: [
+                                  ...(prev[field.name] || []),
+                                  ...files,
+                                ],
+                              }))
 
-                        {imageFiles[field.name]?.length > 0 && (
-                          <div className="selected-images">
-                            {imageFiles[field.name].map((file, index) => (
-                              <div className="selected-image" key={`${file.name}-${index}`}>
-                                <img
-                                  src={URL.createObjectURL(file)}
-                                  alt={file.name}
-                                />
-                                <span>{file.name}</span>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </>
-                    ) : field.field_type === 'boolean' ? (
+                              event.target.value = ''
+                            }}
+                          />
+
+                          {/* Уже сохранённые фотографии */}
+                          {newRecordValues[field.name]?.length > 0 && (
+                            <div className="selected-images">
+                              {newRecordValues[field.name].map((image, index) => (
+                                <div className="selected-image" key={`${image}-${index}`}>
+                                  <img
+                                    src={`http://localhost:8000/media/${image}`}
+                                    alt={`Изображение ${index + 1}`}
+                                  />
+
+                                  <button
+                                    type="button"
+                                    className="remove-image-button"
+                                    onClick={() => {
+                                      setNewRecordValues(prev => ({
+                                        ...prev,
+                                        [field.name]: prev[field.name].filter(
+                                          (_, imageIndex) => imageIndex !== index
+                                        ),
+                                      }))
+                                    }}
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                          {/* Новые фотографии */}
+                          {imageFiles[field.name]?.length > 0 && (
+                            <div className="selected-images">
+                              {imageFiles[field.name].map((file, index) => (
+                                <div
+                                  className="selected-image"
+                                  key={`${file.name}-${file.size}-${index}`}
+                                >
+                                  <img
+                                    src={URL.createObjectURL(file)}
+                                    alt={file.name}
+                                  />
+
+                                  <button
+                                    type="button"
+                                    className="remove-image-button"
+                                    onClick={() => {
+                                      setImageFiles(prev => ({
+                                        ...prev,
+                                        [field.name]: prev[field.name].filter(
+                                          (_, fileIndex) => fileIndex !== index
+                                        ),
+                                      }))
+                                    }}
+                                  >
+                                    ×
+                                  </button>
+
+                                  <span>{file.name}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      ) : field.field_type === 'boolean' ? (
                       <select
                         value={
                           newRecordValues[field.name] === undefined ||
@@ -1131,6 +1321,66 @@ function TableDetail({ table }) {
             </div>
           </div>
         )}
+
+          {selectedImage && (
+            <div
+              className="image-viewer-overlay"
+              onClick={closeImageViewer}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') {
+                  setSelectedImage(null)
+                }
+              }}
+            >
+              <button
+                type="button"
+                className="image-viewer-close"
+                 onClick={(event) => {
+                    event.stopPropagation()
+                    closeImageViewer()
+                  }}
+              >
+                ×
+              </button>
+
+              <div className="image-viewer-controls"
+                onClick={(event) => event.stopPropagation()}>
+                <button type="button" onClick={zoomOut} title="Уменьшить">
+                  −
+                </button>
+
+                <span>{Math.round(zoomLevel * 100)}%</span>
+
+                <button type="button" onClick={zoomIn} title="Увеличить">
+                  +
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleSaveImage}
+                  title="Сохранить фотографию"
+                >
+                   ↓
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handlePrintImage}
+                  title="Распечатать фотографию"
+                >
+                   🖨
+                </button>
+              </div>
+
+              <img
+                src={selectedImage}
+                alt="Увеличенное изображение"
+                style={{ transform: `scale(${zoomLevel})` }}
+                className="image-viewer-image"
+                onClick={(event) => event.stopPropagation()}
+              />
+            </div>
+          )}
 
         </>
       )}
