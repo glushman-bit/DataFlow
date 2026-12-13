@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { ZoomIn, ZoomOut, Download, Printer } from 'lucide-react'
 import {
   getFields,
   deleteField,
@@ -7,7 +8,8 @@ import {
   getOverdueRecords,
   createRecord,
   updateRecord,
-  deleteRecord
+  deleteRecord,
+  downloadRecordImage,
 } from '../api/tables'
 
 
@@ -99,29 +101,38 @@ function TableDetail({ table }) {
     setZoomLevel(1)
   }
 
-
   function zoomIn() {
     setZoomLevel((prev) => Math.min(prev + 0.25, 3))
   }
-
 
   function zoomOut() {
     setZoomLevel((prev) => Math.max(prev - 0.25, 0.25))
   }
 
+async function handleSaveImage() {
+  try {
+    const blob = await downloadRecordImage(
+      table.id,
+      selectedImage.recordId,
+      selectedImage.fieldName,
+      selectedImage.imagePath
+    )
 
-  function handleSaveImage() {
+    const objectUrl = URL.createObjectURL(blob)
     const link = document.createElement('a')
 
-    link.href = selectedImage
-    link.download = selectedImage.split('/').pop() || 'image.jpg'
-    link.target = '_blank'
+    link.href = objectUrl
+    link.download = selectedImage.imagePath.split('/').pop() || 'image.jpg'
 
     document.body.appendChild(link)
     link.click()
     link.remove()
-  }
 
+    URL.revokeObjectURL(objectUrl)
+  } catch (error) {
+    setError(error.message)
+  }
+}
 
   function handlePrintImage() {
     const printWindow = window.open('', '_blank')
@@ -158,7 +169,7 @@ function TableDetail({ table }) {
           </style>
         </head>
         <body>
-          <img src="${selectedImage}" onload="window.print()">
+          <img src="${selectedImage.url}" onload="window.print()">
         </body>
       </html>
     `)
@@ -166,17 +177,14 @@ function TableDetail({ table }) {
     printWindow.document.close()
   }
 
-
   const handleDragStart = (fieldId) => {
       setDraggedFieldId(fieldId)
     }
-
 
   const handleDragOver = (event, fieldId) => {
       event.preventDefault()
       setDragOverFieldId(fieldId)
     }
-
 
   const handleDrop = async (targetFieldId) => {
       if (
@@ -216,7 +224,6 @@ function TableDetail({ table }) {
       }
     }
 
-
   useEffect(() => {
     async function loadFields() {
       try {
@@ -244,7 +251,6 @@ function TableDetail({ table }) {
 
     loadFields()
   }, [table.id])
-
 
   useEffect(() => {
     function handleEscape(event) {
@@ -760,18 +766,29 @@ function TableDetail({ table }) {
                         <td key={field.id}>
                           {field.field_type === 'image' ? (
                             <div className="table-images">
-                              {(record.values[field.name] || []).map((image, index) => (
-                                <img
-                                  key={`${image}-${index}`}
-                                  src={`http://localhost:8000/media/${image}`}
-                                  alt={`Изображение ${index + 1}`}
-                                  onClick={() => {
-                                    setZoomLevel(1)
-                                    setSelectedImage(`http://localhost:8000/media/${image}`)
-                                  }}
-                                  title="Открыть изображение"
-                                />
-                              ))}
+                              {(record.values[field.name] || []).map((image, index) => {
+                                const thumbnail = image
+                                  .replace(/^records\/images\//, 'records/thumbnails/')
+                                  .replace(/\.[^.]+$/, '.webp')
+
+                                return (
+                                  <img
+                                    key={`${image}-${index}`}
+                                    src={`http://localhost:8000/media/${thumbnail}`}
+                                    alt={`Изображение ${index + 1}`}
+                                    onClick={() => {
+                                      setZoomLevel(1)
+                                      setSelectedImage({
+                                        url: `http://localhost:8000/media/${image}`,
+                                        recordId: record.id,
+                                        fieldName: field.name,
+                                        imagePath: image,
+                                      })
+                                    }}
+                                    title="Открыть изображение"
+                                  />
+                                )
+                              })}
                             </div>
                           ) : field.field_type === 'boolean' ? (
                             record.values[field.name] === true
@@ -1343,37 +1360,39 @@ function TableDetail({ table }) {
                 ×
               </button>
 
-              <div className="image-viewer-controls"
-                onClick={(event) => event.stopPropagation()}>
-                <button type="button" onClick={zoomOut} title="Уменьшить">
-                  −
-                </button>
-
-                <span>{Math.round(zoomLevel * 100)}%</span>
-
-                <button type="button" onClick={zoomIn} title="Увеличить">
-                  +
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleSaveImage}
-                  title="Сохранить фотографию"
+                <div
+                  className="image-viewer-controls"
+                  onClick={(event) => event.stopPropagation()}
                 >
-                   ↓
-                </button>
+                  <button type="button" onClick={zoomOut} title="Уменьшить">
+                    <ZoomOut size={20} strokeWidth={1.8} />
+                  </button>
 
-                <button
-                  type="button"
-                  onClick={handlePrintImage}
-                  title="Распечатать фотографию"
-                >
-                   🖨
-                </button>
-              </div>
+                  <span>{Math.round(zoomLevel * 100)}%</span>
+
+                  <button type="button" onClick={zoomIn} title="Увеличить">
+                    <ZoomIn size={20} strokeWidth={1.8} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handleSaveImage}
+                    title="Скачать фотографию"
+                  >
+                    <Download size={20} strokeWidth={1.8} />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={handlePrintImage}
+                    title="Распечатать фотографию"
+                  >
+                    <Printer size={20} strokeWidth={1.8} />
+                  </button>
+                </div>
 
               <img
-                src={selectedImage}
+                src={selectedImage.url}
                 alt="Увеличенное изображение"
                 style={{ transform: `scale(${zoomLevel})` }}
                 className="image-viewer-image"
