@@ -16,7 +16,7 @@ def order_records(queryset, table, ordering):
     """Сортирует записи таблицы по указанному полю."""
 
     if not ordering:
-        return queryset
+        return queryset.order_by("-created_at", "-id")
 
     descending = ordering.startswith("-")
     field_name = ordering[1:] if descending else ordering
@@ -78,7 +78,7 @@ def order_records(queryset, table, ordering):
         F(annotation_name).desc(nulls_last=True) if descending else F(annotation_name).asc(nulls_last=True)
     )
 
-    return queryset.order_by(ordering_expression)
+    return queryset.order_by(ordering_expression, "-created_at", "-id")
 
 
 # Если параметр сортировки не передан — возвращаем записи без изменений.
