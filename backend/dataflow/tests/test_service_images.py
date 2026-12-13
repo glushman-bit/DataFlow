@@ -1,10 +1,13 @@
+from io import BytesIO
+
 import pytest
 from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
+from PIL import Image
 
 from dataflow.models import DataField
-from dataflow.services.images import save_images, validate_image, validate_image_file
+from dataflow.services.images import create_thumbnail, save_images, validate_image, validate_image_file
 from dataflow.services.records import create_record
 from dataflow.tests.conftest import create_test_image
 
@@ -329,3 +332,49 @@ def test_create_record_with_required_image_field(data_table):
         for image_path in record.values.get("photos", []):
             default_storage.delete(image_path)
 
+
+def test_create_thumbnail_resizes_image_and_preserves_proportions():
+    """Создаёт WebP-миниатюру размером не более 200 × 200."""
+
+    image = BytesIO()
+    Image.new("RGB", (800, 400), "red").save(image, format="JPEG")
+    image.seek(0)
+
+    thumbnail_path = create_thumbnail(
+        image,
+        "records/images/photos/photo.jpg",
+    )
+
+    try:
+        assert default_storage.exists(thumbnail_path)
+
+        with default_storage.open(thumbnail_path, "rb") as file:
+            with Image.open(file) as thumbnail:
+                assert thumbnail.format == "WEBP"
+                assert thumbnail.size == (200, 100)
+    finally:
+        default_storage.delete(thumbnail_path)
+
+def test_create_thumbnail_preserves_transparency():
+    """Сохраняет прозрачность PNG при создании WebP."""
+
+    image = BytesIO()
+    Image.new("RGBA", (100, 100), (255, 0, 0, 0)).save(
+        image,
+        format="PNG",
+    )
+    image.seek(0)
+
+    thumbnail_path = create_thumbnail(
+        image,
+        "records/images/photos/transparent.png",
+    )
+
+    try:
+        with default_storage.open(thumbnail_path, "rb") as file:
+            with Image.open(file) as thumbnail:
+                assert thumbnail.format == "WEBP"
+                assert thumbnail.mode == "RGBA"
+                assert thumbnail.getchannel("A").getextrema() == (0, 0)
+    finally:
+        default_storage.delete(thumbnail_path)
