@@ -476,6 +476,96 @@ button:hover {
   cursor: pointer;
 }
 
+.selected-image {
+  position: relative;
+}
+
+.remove-image-button {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.remove-image-button:hover {
+  background: transparent;
+  color: #fff;
+}
+
+.table-images img {
+  cursor: zoom-in;
+}
+
+.image-viewer-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px;
+}
+
+.image-viewer-image {
+  max-width: 90vw;
+  max-height: 90vh;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.image-viewer-close {
+  position: absolute;
+  top: 20px;
+  right: 30px;
+  border: none;
+  background: transparent;
+  color: white;
+  font-size: 36px;
+  cursor: pointer;
+}
+
+.image-viewer-controls {
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  z-index: 1;
+}
+
+.image-viewer-controls button {
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 6px;
+  background: white;
+  color: #222;
+  font-size: 24px;
+  cursor: pointer;
+}
+
+.image-viewer-controls span {
+  color: white;
+  min-width: 55px;
+  text-align: center;
+}
+
 
 /* Список полей */
 .fields-list {
