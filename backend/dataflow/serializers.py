@@ -4,12 +4,11 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError as DjangoValidationError
-from django.core.files.storage import default_storage
 from django.db import transaction
 from rest_framework import serializers
 
 from dataflow.models import DataField, DataRecord, DataTable
-from dataflow.services.images import save_images, validate_image_file
+from dataflow.services.images import delete_image_and_thumbnail, save_images, validate_image_file
 from dataflow.services.records import create_record
 from dataflow.services.validation import validate_record_values
 
@@ -332,14 +331,14 @@ class DataRecordSerializer(serializers.ModelSerializer):
 
         except Exception:
             for path in new_image_paths:
-                default_storage.delete(path)
+                delete_image_and_thumbnail(path)
 
             raise
 
         if deleted_image_paths:
             transaction.on_commit(
                 lambda: [
-                    default_storage.delete(path)
+                    delete_image_and_thumbnail(path)
                     for path in deleted_image_paths
                 ]
             )
@@ -349,7 +348,6 @@ class DataRecordSerializer(serializers.ModelSerializer):
     def to_internal_value(self, data):
         """Объединяет актуальные значения с переданными при PATCH."""
 
-        data = data.copy()
         new_values = self._parse_values(data)
 
         if self.instance is not None and self.partial:
