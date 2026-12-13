@@ -273,7 +273,6 @@ class DataRecordTest(DataRecordViewSetTests):
         self.assertIsNone(response.data["next"])
         self.assertIsNone(response.data["previous"])
 
-
     def test_overdue_returns_overdue_records(self):
         """Возвращает просроченные записи с информацией о просроченных полях."""
 

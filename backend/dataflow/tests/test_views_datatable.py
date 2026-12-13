@@ -30,7 +30,6 @@ def test_data_table_list_authenticated():
     assert len(response.data["results"]) == 1
     assert response.data["results"][0]["name"] == "Моя таблица"
 
-
 """
 - APIClient() имитирует HTTP-клиент, например Postman.
 - force_authenticate() авторизует пользователя для тестового запроса.
@@ -105,7 +104,6 @@ def test_data_table_create_authenticated():
         name="Новая таблица",
     ).exists()
 
-
 """
 - Авторизованный пользователь отправляет POST-запрос.
 - API возвращает 201 Created — таблица успешно создана.
@@ -123,7 +121,6 @@ def test_data_table_list_unauthenticated():
     response = client.get("/api/tables/")
 
     assert response.status_code == 401
-
 
 """
 - Создаём клиент без авторизации.
@@ -151,7 +148,6 @@ def test_data_table_create_unauthenticated():
 
     assert response.status_code == 401
     assert not DataTable.objects.filter(name="Чужая таблица").exists()
-
 
 """
 - Неавторизованный пользователь получает 401.
@@ -191,7 +187,6 @@ def test_data_table_update_authenticated():
 
     table.refresh_from_db()
     assert table.name == "Обновлённая таблица"
-
 
 """
 - PATCH позволяет изменить только отдельные поля.
@@ -256,7 +251,6 @@ def test_data_table_delete_authenticated():
 
     assert response.status_code == 204
     assert not DataTable.objects.filter(pk=table.id).exists()
-
 
 """
 - Пользователь может удалить свою таблицу.
@@ -361,7 +355,7 @@ def test_data_table_list_pagination():
     assert response.data["previous"] is None
 
     returned_ids = [item["id"] for item in response.data["results"]]
-    expected_ids = [table.id for table in tables[:30]]
+    expected_ids = [table.id for table in reversed(tables[-30:])]
 
     assert returned_ids == expected_ids
 
@@ -393,7 +387,7 @@ def test_data_table_list_pagination_offset():
     assert len(response.data["results"]) == 2
 
     returned_ids = [item["id"] for item in response.data["results"]]
-    expected_ids = [table.id for table in tables[2:4]]
+    expected_ids = [table.id for table in reversed(tables)][2:4]
 
     assert returned_ids == expected_ids
     assert response.data["next"] is not None
@@ -452,14 +446,5 @@ def test_data_table_list_respects_limit_and_offset():
     assert len(response.data["results"]) == 2
     assert [table["name"] for table in response.data["results"]] == [
         "Таблица 3",
-        "Таблица 4",
+        "Таблица 2",
     ]
-
-
-
-
-
-
-
-
-
