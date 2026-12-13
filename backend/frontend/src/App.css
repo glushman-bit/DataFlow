@@ -281,6 +281,31 @@ button:hover {
   min-width: 170px;
 }
 
+/* Прокрутка списка записей таблиц,
+закрепление заголовка,
+загрузка списка */
+
+.table-wrapper {
+  max-height: 70vh;
+  overflow-y: auto;
+  overflow-x: auto;
+  position: relative;
+}
+
+.table-wrapper thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f8fafc;
+}
+
+.records-loading {
+  padding: 16px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
 
 /* 7. Список таблиц */
 
@@ -292,7 +317,7 @@ button:hover {
   border: 1px solid var(--border);
   border-radius: var(--radius);
 
-  max-height: 65vh;
+  max-height: 70vh;
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -300,7 +325,7 @@ button:hover {
 .tables-header,
 .table-row {
   display: grid;
-  grid-template-columns: 1fr 2fr 100px;
+  grid-template-columns: 50px 1fr 2fr 100px;
   align-items: center;
   gap: 16px;
   padding: 14px 18px;
@@ -312,7 +337,6 @@ button:hover {
   z-index: 2;
 
   display: grid;
-  grid-template-columns: 1fr 2fr 100px;
   align-items: center;
   gap: 16px;
   padding: 14px 18px;
@@ -415,7 +439,7 @@ button:hover {
 @media (max-width: 600px) {
   .tables-header,
   .table-row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 40px minmax(90px, 1fr) minmax(100px, 1fr) 60px;
     gap: 10px;
     padding: 12px;
   }
@@ -592,6 +616,28 @@ button:hover {
   font-size: 13px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+/* оформление столбца нумерации */
+
+.row-number-column {
+  width: 50px;
+  min-width: 50px;
+  max-width: 50px;
+  text-align: center;
+  color: #888;
+  font-size: 13px;
+  font-weight: 500;
+  user-select: none;
+}
+
+.table-index {
+  text-align: left;
+  justify-self: start;
+  color: #888;
+  font-size: 13px;
+  font-weight: 500;
   user-select: none;
 }
 
@@ -1484,4 +1530,52 @@ button:hover {
 
 .overdue-button.has-overdue:hover {
   background: #b91c1c;
+}
+
+/* Кнопка повторной загрузки списка записей */
+
+.records-loading-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  color: #dc2626;
+  font-size: 13px;
+}
+
+.records-loading-error button {
+  padding: 6px 12px;
+  border: 1px solid #dc2626;
+  border-radius: 6px;
+  background: transparent;
+  color: #dc2626;
+  cursor: pointer;
+}
+
+.records-loading-error button:hover {
+  background: #fef2f2;
+}
+
+.tables-loading-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px;
+  color: #dc2626;
+  font-size: 13px;
+}
+
+.tables-loading-error button {
+  padding: 6px 12px;
+  border: 1px solid #dc2626;
+  border-radius: 6px;
+  background: transparent;
+  color: #dc2626;
+  cursor: pointer;
+}
+
+.tables-loading-error button:hover {
+  background: #fef2f2;
 }
