@@ -189,8 +189,15 @@ export async function deleteField(tableId, fieldId) {
 }
 
 
-export async function getRecords(tableId) {
-  const response = await apiRequest(`/api/tables/${tableId}/records/`)
+export async function getRecords(tableId, limit = 30, offset = 0) {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    offset: String(offset),
+  })
+
+  const response = await apiRequest(
+    `/api/tables/${tableId}/records/?${params}`
+  )
 
   if (!response.ok) {
     throw new Error('Не удалось загрузить записи.')
