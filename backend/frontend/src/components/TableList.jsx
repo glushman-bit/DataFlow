@@ -25,89 +25,128 @@ function TableList({
       () => localStorage.getItem('tablesOrdering') || 'created_desc'
   )
   const [loadMoreError, setLoadMoreError] = useState('')
+  const isLoadingMoreRef = useRef(false)  // isLoadingMoreRef не позволит запустить несколько запросов подгрузки одновременно.
+  const requestIdRef = useRef(0)  // requestIdRef позволит отличать актуальные запросы от устаревших при смене сортировки.
 
   useEffect(() => {
     localStorage.setItem('tablesOrdering', ordering)
   }, [ordering])
 
   useEffect(() => {
-    async function loadTables() {
-      setIsLoading(true)
-      setTables([])
-      setNextOffset(0)
-      setHasMore(true)
+  const requestId = ++requestIdRef.current
 
-      try {
-        const data = await getTables(30, 0, ordering)
+  isLoadingMoreRef.current = false
 
-        setTables(data.results)
-        setNextOffset(data.results.length)
-        setHasMore(data.next !== null)
-      } catch (error) {
+  async function loadTables() {
+    setIsLoading(true)
+    setTables([])
+    setNextOffset(0)
+    setHasMore(true)
+    setLoadMoreError('')
+
+    try {
+      const data = await getTables(30, 0, ordering)
+
+      if (requestId !== requestIdRef.current) {
+        return
+      }
+
+      setTables(data.results)
+      setNextOffset(data.results.length)
+      setHasMore(data.next !== null)
+
+    } catch (error) {
+      if (requestId === requestIdRef.current) {
         console.error(error.message)
-      } finally {
+      }
+    } finally {
+      if (requestId === requestIdRef.current) {
         setIsLoading(false)
       }
     }
+  }
 
-    loadTables()
-  }, [ordering])
+  loadTables()
+
+  return () => {
+    if (requestId === requestIdRef.current) {
+      requestIdRef.current += 1
+    }
+  }
+}, [ordering])
 
   async function retryLoadTables() {
     setLoadMoreError('')
   }
 
-  useEffect(() => {
-    const container = tablesContainerRef.current
-    const target = observerTargetRef.current
+useEffect(() => {
+  const container = tablesContainerRef.current
+  const target = observerTargetRef.current
 
-    if (!container || !target || !hasMore || isLoading || loadMoreError) {
-      return
-    }
+  if (!container || !target || !hasMore || isLoading || loadMoreError) {
+    return
+  }
 
-    const observer = new IntersectionObserver(
-      async (entries) => {
-        if (!entries[0].isIntersecting || isLoading) {
+  const requestId = requestIdRef.current
+
+  const observer = new IntersectionObserver(
+    async (entries) => {
+      if (
+        !entries[0].isIntersecting ||
+        isLoadingMoreRef.current ||
+        requestId !== requestIdRef.current
+      ) {
+        return
+      }
+
+      isLoadingMoreRef.current = true
+
+      try {
+        setIsLoading(true)
+
+        const data = await getTables(30, nextOffset, ordering)
+
+        if (requestId !== requestIdRef.current) {
           return
         }
 
-        try {
-          setIsLoading(true)
+        setTables((prevTables) => {
+          const existingIds = new Set(
+            prevTables.map((table) => table.id)
+          )
 
-          const data = await getTables(30, nextOffset, ordering)
+          const newTables = data.results.filter(
+            (table) => !existingIds.has(table.id)
+          )
 
-          setTables((prevTables) => {
-            const existingIds = new Set(
-              prevTables.map((table) => table.id)
-            )
+          return [...prevTables, ...newTables]
+        })
 
-            const newTables = data.results.filter(
-              (table) => !existingIds.has(table.id)
-            )
+        setNextOffset((prevOffset) => prevOffset + data.results.length)
+        setHasMore(data.next !== null)
 
-            return [...prevTables, ...newTables]
-          })
-
-          setNextOffset((prevOffset) => prevOffset + data.results.length)
-          setHasMore(data.next !== null)
-
-        } catch (error) {
+      } catch (error) {
+        if (requestId === requestIdRef.current) {
           setLoadMoreError(error.message)
-        } finally {
+        }
+      } finally {
+        if (requestId === requestIdRef.current) {
+          isLoadingMoreRef.current = false
           setIsLoading(false)
         }
-      },
-      {
-        root: container,
-        rootMargin: '100px',
-        threshold: 0,
       }
-    )
+    },
+    {
+      root: container,
+      rootMargin: '100px',
+      threshold: 0,
+    }
+  )
 
-    observer.observe(target)
+  observer.observe(target)
 
-    return () => observer.disconnect()
-  }, [hasMore, isLoading, nextOffset, ordering, loadMoreError])
+  return () => observer.disconnect()
+}, [hasMore, isLoading, nextOffset, ordering, loadMoreError])
 
 
   async function handleAddTable() {
