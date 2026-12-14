@@ -61,20 +61,33 @@ function Settings({ initialTableId }) {
 
 
   useEffect(() => {
-    async function loadTables() {
-      try {
-        const ordering = localStorage.getItem('tablesOrdering') || 'created_desc'
-        const data = await getTables(30, 0, ordering)
-        setTables(data.results)
-      } catch {
-        setError('Не удалось загрузить список таблиц.')
-      } finally {
-        setLoading(false)
-      }
-    }
+  async function loadTables() {
+    try {
+      const ordering =
+        localStorage.getItem('tablesOrdering') || 'created_desc'
 
-    loadTables()
-  }, [])
+      let allTables = []
+      let offset = 0
+      let hasMore = true
+
+      while (hasMore) {
+        const data = await getTables(100, offset, ordering)
+
+        allTables = [...allTables, ...data.results]
+        offset += data.results.length
+        hasMore = data.next !== null && data.results.length > 0
+      }
+
+      setTables(allTables)
+    } catch {
+      setError('Не удалось загрузить список таблиц.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  loadTables()
+}, [])
 
 
   const selectedTable = tables.find(
