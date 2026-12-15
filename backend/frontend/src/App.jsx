@@ -10,6 +10,9 @@ function App() {
   const [selectedTable, setSelectedTable] = useState(null)
   const [recentTables, setRecentTables] = useState([])
   const [settingsTableId, setSettingsTableId] = useState('')
+  const [tablesOrdering, setTablesOrdering] = useState(
+    () => localStorage.getItem('tablesOrdering') || 'created_desc'
+  )
   const [isSidebarOpen, setIsSidebarOpen] = useState(true)
   const [isCreateTableModalOpen, setIsCreateTableModalOpen] = useState(false)
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
@@ -127,6 +130,8 @@ function App() {
                 <main className="content">
                   {activePage === 'tables' && (
                     <TableList
+                      ordering={tablesOrdering}
+                      onOrderingChange={setTablesOrdering}
                       isCreateModalOpen={isCreateTableModalOpen}
                       onCloseCreateModal={() => setIsCreateTableModalOpen(false)}
                       selectedTable={selectedTable}
@@ -140,7 +145,10 @@ function App() {
                   )}
 
                   {activePage === 'settings' && (
-                    <Settings initialTableId={settingsTableId} />
+                    <Settings
+                        initialTableId={settingsTableId}
+                        ordering={tablesOrdering}
+                    />
                   )}
                 </main>
               </div>

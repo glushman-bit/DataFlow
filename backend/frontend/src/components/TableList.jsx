@@ -10,7 +10,9 @@ function TableList({
     selectedTable,
     setSelectedTable,
     setRecentTables,
-    onTableCreated
+    onTableCreated,
+    ordering,
+    onOrderingChange,
   }) {
   const [tables, setTables] = useState([])
   const [newTableName, setNewTableName] = useState('')
@@ -21,16 +23,10 @@ function TableList({
   const [nextOffset, setNextOffset] = useState(0)   // nextOffset — с какой позиции загружать следующую порцию
   const tablesContainerRef = useRef(null)
   const observerTargetRef = useRef(null)
-  const [ordering, setOrdering] = useState(
-      () => localStorage.getItem('tablesOrdering') || 'created_desc'
-  )
   const [loadMoreError, setLoadMoreError] = useState('')
   const isLoadingMoreRef = useRef(false)  // isLoadingMoreRef не позволит запустить несколько запросов подгрузки одновременно.
   const requestIdRef = useRef(0)  // requestIdRef позволит отличать актуальные запросы от устаревших при смене сортировки.
 
-  useEffect(() => {
-    localStorage.setItem('tablesOrdering', ordering)
-  }, [ordering])
 
   useEffect(() => {
   const requestId = ++requestIdRef.current
@@ -249,7 +245,7 @@ useEffect(() => {
                 <select
                   id="table-ordering"
                   value={ordering}
-                  onChange={(event) => setOrdering(event.target.value)}
+                  onChange={(event) => onOrderingChange(event.target.value)}
                 >
                   <option value="created_desc">Новые сначала</option>
                   <option value="created_asc">Старые сначала</option>
