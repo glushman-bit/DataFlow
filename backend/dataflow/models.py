@@ -13,6 +13,7 @@ class FieldType(models.TextChoices):
     EMAIL = "email", "Электронная почта"
     URL = "url", "Ссылка"
     IMAGE = "image", "Изображение"
+    FILE = "file", "Документы"
 
 
 class DataTable(models.Model):
