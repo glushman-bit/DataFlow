@@ -294,3 +294,54 @@ class DataRecordViewSet(viewsets.ModelViewSet):
             as_attachment=True,
             filename=image_path.rsplit("/", 1)[-1],
         )
+
+    @action(
+        detail=True,
+        methods=["get"],
+        url_path="download-file",
+    )
+    def download_file(self, request, *args, **kwargs):
+        """Скачивает документ, принадлежащий записи текущей таблицы."""
+
+        record = self.get_object()
+
+        field_name = request.query_params.get("field")
+        file_path = request.query_params.get("path")
+
+        if not field_name or not file_path:
+            return Response(
+                {"detail": "Не указан документ для скачивания."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        file_field = record.table.fields.filter(
+            name=field_name,
+            field_type="file",
+        ).first()
+
+        if file_field is None:
+            return Response(
+                {"detail": "Поле документов не найдено."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if file_path not in record.values.get(field_name, []):
+            return Response(
+                {"detail": "Документ не принадлежит этой записи."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        if not default_storage.exists(file_path):
+            return Response(
+                {"detail": "Файл не найден."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        file = default_storage.open(file_path, "rb")
+
+        return FileResponse(
+            file,
+            as_attachment=True,
+            filename=file_path.rsplit("/", 1)[-1],
+        )
+
