@@ -1,4 +1,3 @@
-
 from django.core.files.storage import default_storage
 from django.core.files.uploadedfile import SimpleUploadedFile
 
@@ -9,9 +8,6 @@ from dataflow.tests.conftest import DataRecordViewSetTests, create_test_image
 
 class DataRecordImageDownloadTests(DataRecordViewSetTests):
     """Тестирование скачивания изображений записей."""
-
-    # def tearDown(self):
-    #     super().tearDown()
 
     def test_download_image_authenticated(self):
         """Владелец таблицы может скачать изображение своей записи."""
