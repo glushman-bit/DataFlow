@@ -3,17 +3,19 @@ from decimal import Decimal
 from django.core.exceptions import PermissionDenied, ValidationError
 
 from dataflow.models import DataRecord, DataTable
+from dataflow.services.files import save_files
 from dataflow.services.images import save_images
 from dataflow.services.validation import validate_record_values
 
 
-def create_record(user, table, values, image_files=None):
+def create_record(user, table, values, image_files=None, file_files=None):
     """Проверяет права доступа, валидирует и сохраняет запись."""
 
     if table.owner_id != user.pk:
         raise PermissionDenied("У вас нет доступа к этой таблице.")
 
     image_files = image_files or {}
+    file_files = file_files or {}
 
     fields = {
         field.name: field
@@ -34,6 +36,20 @@ def create_record(user, table, values, image_files=None):
                 field_name: "Загружать изображения можно только в поля типа IMAGE."
             })
 
+    # Проверяем переданные FILE-поля до сохранения документов.
+    for field_name, _files in file_files.items():
+        field = fields.get(field_name)
+
+        if field is None:
+            raise ValidationError({
+                field_name: "Такого поля нет в таблице."
+            })
+
+        if field.field_type != "file":
+            raise ValidationError({
+                field_name: "Загружать документы можно только в поля типа FILE."
+            })
+
     # Учитываем IMAGE-поля, для которых действительно переданы файлы.
     provided_image_fields = {
         field_name
@@ -41,16 +57,29 @@ def create_record(user, table, values, image_files=None):
         if files
     }
 
+    # Учитываем FILE-поля, для которых действительно переданы файлы.
+    provided_file_fields = {
+        field_name
+        for field_name, files in file_files.items()
+        if files
+    }
+
     validated_values = validate_record_values(
         table,
         values,
         provided_image_fields=provided_image_fields,
+        provided_file_fields=provided_file_fields,
     )
 
     # Сохраняем файлы только после успешной проверки значений.
     for field_name, files in image_files.items():
         if files:
             validated_values[field_name] = save_images(files, field_name)
+
+    # Сохраняем документы только после успешной проверки значений.
+    for field_name, files in file_files.items():
+        if files:
+            validated_values[field_name] = save_files(files, field_name)
 
     # Подготавливаем значения для сохранения в JSONField
     json_values = {
