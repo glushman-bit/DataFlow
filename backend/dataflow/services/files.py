@@ -4,7 +4,7 @@ from django.core.exceptions import ValidationError
 from django.core.files.storage import default_storage
 
 ALLOWED_FILE_EXTENSIONS = {
-    ".pfd",
+    ".pdf",
     ".doc",
     ".docx",
     ".xls",
@@ -35,16 +35,14 @@ def validate_file(file):
 
 def save_files(files, field_name):
     """Сохраняет несколько документов и возвращает список путей."""
+
     saved_paths = []
 
     try:
         for file in files:
             validate_file(file)
 
-            file_path = (
-                f"records/files/{field_name}/{Path(field_name).name}"
-            )
-
+            file_path = f"records/files/{field_name}/{Path(file.name).name}"
             saved_path = default_storage.save(file_path, file)
             saved_paths.append(saved_path)
 
@@ -52,8 +50,9 @@ def save_files(files, field_name):
         for path in saved_paths:
             if default_storage.exists(path):
                 default_storage.delete(path)
-
         raise
+
+    return saved_paths
 
 
 def delete_file(file_path):
