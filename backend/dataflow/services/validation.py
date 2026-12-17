@@ -10,13 +10,19 @@ from .text import validate_text
 from .url import validate_url_value
 
 
-def validate_record_values(table, values, provided_image_fields=None):
+def validate_record_values(
+        table,
+        values,
+        provided_image_fields=None,
+        provided_file_fields=None,
+):
     """Проверяет структуру и значения записи."""
 
     if not isinstance(values, dict):
         raise ValidationError("Значения записи должны быть словарём.")
 
     provided_image_fields = provided_image_fields or set()
+    provided_file_fields = provided_file_fields or set()
 
     fields = table.fields.all()
 
@@ -38,7 +44,10 @@ def validate_record_values(table, values, provided_image_fields=None):
         is_empty = value is None or (isinstance(value, str) and not value.strip())
 
         if is_empty:
-            if field.required and field.name not in provided_image_fields:
+            if (field.required
+                and field.name not in provided_image_fields
+                and field.name not in provided_file_fields
+            ):
                 errors[field.name] = "Поле обязательно для заполнения."
 
             elif field.name in values:
@@ -59,6 +68,21 @@ def validate_record_values(table, values, provided_image_fields=None):
         raise ValidationError(errors)
 
     return validated_values
+
+
+def validate_file_paths(value):
+    """Проверяет список путей к загруженным документам."""
+
+    if not isinstance(value, list):
+        raise ValidationError("Список документов должен быть списком.")
+
+    if not all(
+        isinstance(path, str) and path.strip()
+        for path in value
+    ):
+        raise ValidationError("Некорректный путь к документу.")
+
+    return value
 
 
 def validate_field_value(field, value):
@@ -93,5 +117,8 @@ def validate_field_value(field, value):
 
     if field.field_type == "image":
         return validate_image(field, value)
+
+    if field.field_type == "file":
+        return validate_file_paths(value)
 
     raise ValidationError("Неизвестный тип поля.")
