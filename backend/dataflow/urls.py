@@ -40,6 +40,11 @@ urlpatterns = [
         name="table_overdue",
     ),
     path(
+        "tables/<int:table_id>/records/<int:pk>/download-file/",
+        DataRecordViewSet.as_view({"get": "download_file"}),
+        name="table_record_download_file",
+    ),
+    path(
         "tables/<int:table_id>/records/<int:pk>/",
         DataRecordViewSet.as_view(
             {
