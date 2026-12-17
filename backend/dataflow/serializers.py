@@ -8,6 +8,7 @@ from django.db import transaction
 from rest_framework import serializers
 
 from dataflow.models import DataField, DataRecord, DataTable
+from dataflow.services.files import delete_file, save_files, validate_file
 from dataflow.services.images import delete_image_and_thumbnail, save_images, validate_image_file
 from dataflow.services.records import create_record
 from dataflow.services.validation import validate_record_values
@@ -262,6 +263,7 @@ class DataRecordSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Не указана таблица для записи.")
 
         image_files = getattr(self, "_image_files", {})
+        file_files = getattr(self, "_file_files", {})
 
         provided_image_fields = {
             field_name
@@ -269,10 +271,17 @@ class DataRecordSerializer(serializers.ModelSerializer):
             if files
         }
 
+        provided_file_fields = {
+            field_name
+            for field_name, files in file_files.items()
+            if files
+        }
+
         return validate_record_values(
             table,
             values,
             provided_image_fields=provided_image_fields,
+            provided_file_fields=provided_file_fields,
         )
 
     def create(self, validated_data):
@@ -287,7 +296,8 @@ class DataRecordSerializer(serializers.ModelSerializer):
             table=table,
             user=request.user,
             values=validated_data["values"],
-            image_files=getattr(self, "_image_files", {})
+            image_files=getattr(self, "_image_files", {}),
+            file_files=getattr(self, "_file_files", {}),
         )
 
     def update(self, instance, validated_data):
@@ -296,21 +306,37 @@ class DataRecordSerializer(serializers.ModelSerializer):
         values = validated_data["values"]
 
         image_files = getattr(self, "_image_files", {})
+        file_files = getattr(self, "_file_files", {})
 
         current_image_paths = []
+        current_file_paths = []
 
         for field in instance.table.fields.filter(field_type="image"):
             current_image_paths.extend(instance.values.get(field.name, []))
 
+        for field in instance.table.fields.filter(field_type="file"):
+            current_file_paths.extend(instance.values.get(field.name, []))
+
         new_image_paths = []
+        new_file_paths = []
 
         if image_files:
             for field_name, files in image_files.items():
-                paths = save_images(files, field_name)
-                new_image_paths.extend(paths)
+                if files:
+                    paths = save_images(files, field_name)
+                    new_image_paths.extend(paths)
 
-                current_paths = values.get(field_name, [])
-                values[field_name] = current_paths + paths
+                    current_paths = values.get(field_name, [])
+                    values[field_name] = current_paths + paths
+
+        if file_files:
+            for field_name, files in file_files.items():
+                if files:
+                    paths = save_files(files, field_name)
+                    new_file_paths.extend(paths)
+
+                    current_paths = values.get(field_name, [])
+                    values[field_name] = current_paths + paths
 
         all_image_paths = []
 
@@ -318,6 +344,13 @@ class DataRecordSerializer(serializers.ModelSerializer):
             all_image_paths.extend(values.get(field.name, []))
 
         deleted_image_paths = set(current_image_paths) - set(all_image_paths)
+
+        all_file_paths = []
+
+        for field in instance.table.fields.filter(field_type="file"):
+            all_file_paths.extend(values.get(field.name, []))
+
+        deleted_file_paths = set(current_file_paths) - set(all_file_paths)
 
         json_values = {
             name: str(value) if isinstance(value, Decimal) else value
@@ -333,6 +366,9 @@ class DataRecordSerializer(serializers.ModelSerializer):
             for path in new_image_paths:
                 delete_image_and_thumbnail(path)
 
+            for path in new_file_paths:
+                delete_file(path)
+
             raise
 
         if deleted_image_paths:
@@ -340,6 +376,14 @@ class DataRecordSerializer(serializers.ModelSerializer):
                 lambda: [
                     delete_image_and_thumbnail(path)
                     for path in deleted_image_paths
+                ]
+            )
+
+        if deleted_file_paths:
+            transaction.on_commit(
+                lambda: [
+                    delete_file(path)
+                    for path in deleted_file_paths
                 ]
             )
 
@@ -375,6 +419,7 @@ class DataRecordSerializer(serializers.ModelSerializer):
             data["values"] = new_values
 
         self._image_files = self._get_image_files(data)
+        self._file_files = self._get_file_files(data)
 
         return super().to_internal_value(data)
 
@@ -471,6 +516,49 @@ class DataRecordSerializer(serializers.ModelSerializer):
                 image_files[field_name] = files
 
         return image_files
+
+    def _get_file_files(self, data):
+        """Получает документы из multipart-запроса."""
+
+        table = self.context.get("table")
+
+        if table is None:
+            return {}
+
+        file_files = {}
+
+        for key in data:
+            if not key.startswith("files_"):
+                continue
+
+            field_name = key.removeprefix("files_")
+
+            field = table.fields.filter(
+                name=field_name,
+                field_type="file",
+            ).first()
+
+            if field is None:
+                raise serializers.ValidationError({
+                    key: "Поле документов не найдено в таблице."
+                })
+
+            files = data.getlist(key) if hasattr(data, "getlist") else []
+
+            if files:
+                try:
+                    for file in files:
+                        validate_file(file)
+
+                except DjangoValidationError as error:
+                    raise serializers.ValidationError({
+                        key: error.messages,
+                    }) from error
+
+                file_files[field_name] = files
+
+        return file_files
+
 
     class Meta:
         model = DataRecord
