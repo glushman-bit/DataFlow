@@ -11,6 +11,7 @@ from rest_framework import serializers
 from dataflow.serializers import DataFieldSerializer, DataRecordSerializer, DataTableSerializer
 
 from ..models import DataField, DataRecord
+from ..services.files import save_files
 from ..services.images import save_images
 from .conftest import create_test_image
 
@@ -599,3 +600,75 @@ def test_data_record_serializer_rejects_images_for_unknown_field(data_table):
 
     assert not serializer.is_valid()
     assert "Поле изображения не найдено в таблице." in str(serializer.errors)
+
+
+@pytest.mark.django_db
+def test_update_record_adds_files_without_removing_existing(data_table):
+    """При обновлении записи новые документы добавляются к существующим."""
+
+    file_field = DataField.objects.create(
+        table=data_table,
+        name="documents",
+        label="Документы",
+        field_type="file",
+    )
+
+    old_file = SimpleUploadedFile(
+        name="old.pdf",
+        content=b"Old document",
+        content_type="application/pdf",
+    )
+
+    old_paths = save_files([old_file], file_field.name)
+
+    record = DataRecord.objects.create(
+        table=data_table,
+        values={
+            "title": "Тестовая запись",
+            "quantity": 10,
+            "documents": old_paths,
+        },
+    )
+
+    new_file = SimpleUploadedFile(
+        name="new.docx",
+        content=b"New document",
+        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+
+    data = QueryDict("", mutable=True)
+    data["values"] = json.dumps({
+        "title": "Обновлённая запись",
+    })
+    data.setlist("files_documents", [new_file])
+
+    serializer = DataRecordSerializer(
+        instance=record,
+        data=data,
+        partial=True,
+        context={"table": data_table},
+    )
+
+    try:
+        assert serializer.is_valid(), serializer.errors
+
+        updated_record = serializer.save()
+        file_paths = updated_record.values["documents"]
+
+        assert len(file_paths) == 2
+        assert old_paths[0] in file_paths
+        assert updated_record.values["title"] == "Обновлённая запись"
+
+        new_paths = [
+            path for path in file_paths
+            if path not in old_paths
+        ]
+
+        assert len(new_paths) == 1
+        assert default_storage.exists(old_paths[0])
+        assert default_storage.exists(new_paths[0])
+
+    finally:
+        for path in updated_record.values.get("documents", []) if serializer.instance else old_paths:
+            if default_storage.exists(path):
+                default_storage.delete(path)
