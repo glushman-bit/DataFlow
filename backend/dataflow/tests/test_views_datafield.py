@@ -2,10 +2,10 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import User
 
 from dataflow.models import DataField, DataTable
-from dataflow.tests.conftest import DataFieldViewSetTests
+from dataflow.tests.conftest import TestsDataFieldViewSet
 
 
-class DataFieldTestFieldRecord(DataFieldViewSetTests):
+class TestDataFieldTestFieldRecord(TestsDataFieldViewSet):
     """Класс проверки создания полей."""
 
     def test_data_field_list_authenticated(self):

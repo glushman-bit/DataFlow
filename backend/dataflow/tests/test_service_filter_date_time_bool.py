@@ -2,10 +2,10 @@ from rest_framework import serializers
 
 from dataflow.models import DataField, DataRecord, FieldType
 from dataflow.services.filters import filter_records
-from dataflow.tests.conftest import DataRecordViewSetTests
+from dataflow.tests.conftest import TestsDataRecordViewSet
 
 
-class TestFilterDateTimeBool(DataRecordViewSetTests):
+class TestFilterDateTimeBool(TestsDataRecordViewSet):
     """Тестирование фильтрации дат, времени и логических значений."""
 
     def setUp(self):

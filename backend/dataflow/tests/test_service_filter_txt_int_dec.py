@@ -1,8 +1,8 @@
 from dataflow.models import DataRecord
-from dataflow.tests.conftest import DataRecordViewSetTests
+from dataflow.tests.conftest import TestsDataRecordViewSet
 
 
-class TestFilterTxtIntDec(DataRecordViewSetTests):
+class TestFilterTxtIntDec(TestsDataRecordViewSet):
     """Тестирование фильтрации текста, числовых и десятичных значений."""
 
     def test_filter_records_by_integer_field_equal(self):

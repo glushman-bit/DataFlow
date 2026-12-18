@@ -8,7 +8,7 @@ from rest_framework.test import APITestCase
 from dataflow.models import DataField, DataRecord, DataTable, FieldType
 
 
-class DataFieldViewSetTests(APITestCase):
+class TestsDataFieldViewSet(APITestCase):
     def setUp(self):
         """Подготовка данных перед каждым тестом."""
 
@@ -34,7 +34,7 @@ class DataFieldViewSetTests(APITestCase):
         self.client.force_authenticate(user=self.user)
 
 
-class DataRecordViewSetTests(APITestCase):
+class TestsDataRecordViewSet(APITestCase):
     def setUp(self):
         """Подготовка данных перед каждым тестом."""
 
@@ -86,7 +86,7 @@ class DataRecordViewSetTests(APITestCase):
         self.client.force_authenticate(user=self.user)
 
 
-class TestOrderRecords(DataRecordViewSetTests):
+class TestOrderRecords(TestsDataRecordViewSet):
     """Класс тестирования сортировки записей."""
 
     def setUp(self):
@@ -267,4 +267,3 @@ def create_test_image(format="JPEG"):
     image_file.seek(0)
 
     return image_file
-

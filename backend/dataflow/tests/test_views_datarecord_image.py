@@ -6,10 +6,10 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 
 from dataflow.models import DataField, DataRecord
 from dataflow.services.images import save_images
-from dataflow.tests.conftest import DataRecordViewSetTests, create_test_image
+from dataflow.tests.conftest import TestsDataRecordViewSet, create_test_image
 
 
-class DataRecordImageTest(DataRecordViewSetTests):
+class TestDataRecordImage(TestsDataRecordViewSet):
     """Тестирование изображений."""
 
     def test_data_record_delete_removes_images(self):

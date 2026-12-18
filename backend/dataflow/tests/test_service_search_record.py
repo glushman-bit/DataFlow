@@ -1,8 +1,8 @@
 from dataflow.models import DataField, DataRecord, FieldType
-from dataflow.tests.conftest import DataRecordViewSetTests
+from dataflow.tests.conftest import TestsDataRecordViewSet
 
 
-class TestSearchRecords(DataRecordViewSetTests):
+class TestSearchRecords(TestsDataRecordViewSet):
     """Класс тестирования поиска записей."""
 
     def test_search_records_by_text_field(self):

@@ -5,10 +5,10 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from dataflow.models import DataField, DataRecord, DataTable
-from dataflow.tests.conftest import DataRecordViewSetTests
+from dataflow.tests.conftest import TestsDataRecordViewSet
 
 
-class DataRecordTest(DataRecordViewSetTests):
+class TestDataRecord(TestsDataRecordViewSet):
     """Класс тестирования записей."""
 
     def test_data_record_list_authenticated(self):

@@ -3,10 +3,10 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 
 from dataflow.models import DataField, DataRecord, DataTable
 from dataflow.services.images import save_images
-from dataflow.tests.conftest import DataRecordViewSetTests, create_test_image
+from dataflow.tests.conftest import TestsDataRecordViewSet, create_test_image
 
 
-class DataRecordImageDownloadTests(DataRecordViewSetTests):
+class TestsDataRecordImageDownload(TestsDataRecordViewSet):
     """Тестирование скачивания изображений записей."""
 
     def test_download_image_authenticated(self):
