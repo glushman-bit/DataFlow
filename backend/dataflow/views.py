@@ -17,6 +17,7 @@ from dataflow.serializers import (
 )
 
 from .services.deadlines import get_overdue_records
+from .services.files import delete_file
 from .services.filters import filter_records
 from .services.images import delete_image_and_thumbnail
 from .services.ordering import order_records
@@ -231,19 +232,25 @@ class DataRecordViewSet(viewsets.ModelViewSet):
         """Удаляет запись и связанные изображения после успешного коммита."""
 
         image_paths = []
+        file_paths = []
 
         for field in instance.table.fields.filter(field_type="image"):
             image_paths.extend(instance.values.get(field.name, []))
 
+        for field in instance.table.fields.filter(field_type="file"):
+            file_paths.extend(instance.values.get(field.name, []))
+
         with transaction.atomic():
             instance.delete()
 
-            transaction.on_commit(
-                lambda: [
+            def delete_attached_files():
+                for image_path in image_paths:
                     delete_image_and_thumbnail(image_path)
-                    for image_path in image_paths
-                ]
-            )
+
+                for file_path in file_paths:
+                    delete_file(file_path)
+
+            transaction.on_commit(delete_attached_files)
 
     @action(
         detail=True,
