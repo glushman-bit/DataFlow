@@ -9,8 +9,22 @@
     "lint": "eslint .",
     "preview": "vite preview"
   },
+"overrides": {
+  "exceljs": {
+    "archiver": {
+      "archiver-utils": {
+        "glob": "^14.0.8"
+      }
+    },
+    "unzipper": "^0.12.5",
+    "uuid": "^11.1.1"
+  }
+},
   "dependencies": {
+    "docx-preview": "^0.4.1",
+    "exceljs": "^4.4.0",
     "lucide-react": "^1.91.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
