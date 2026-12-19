@@ -220,21 +220,36 @@ export async function getOverdueRecords(tableId) {
 }
 
 
-export async function createRecord(tableId, values, imageFiles = {}) {
+export async function createRecord(
+  tableId,
+  values,
+  imageFiles = {},
+  fileFiles = {}
+) {
   const hasImages = Object.values(imageFiles).some(
+    files => files.length > 0
+  )
+
+  const hasFiles = Object.values(fileFiles).some(
     files => files.length > 0
   )
 
   let body
   const headers = {}
 
-  if (hasImages) {
+  if (hasImages || hasFiles) {
     body = new FormData()
     body.append('values', JSON.stringify(values))
 
     Object.entries(imageFiles).forEach(([fieldName, files]) => {
       files.forEach(file => {
         body.append(`images_${fieldName}`, file)
+      })
+    })
+
+    Object.entries(fileFiles).forEach(([fieldName, files]) => {
+      files.forEach(file => {
+        body.append(`files_${fieldName}`, file)
       })
     })
   } else {
@@ -284,22 +299,33 @@ export async function updateRecord(
   tableId,
   recordId,
   values,
-  imageFiles = {}
+  imageFiles = {},
+  fileFiles = {}
 ) {
   const hasImages = Object.values(imageFiles).some(
+    files => files.length > 0
+  )
+
+  const hasFiles = Object.values(fileFiles).some(
     files => files.length > 0
   )
 
   let body
   const headers = {}
 
-  if (hasImages) {
+  if (hasImages || hasFiles) {
     body = new FormData()
     body.append('values', JSON.stringify(values))
 
     Object.entries(imageFiles).forEach(([fieldName, files]) => {
       files.forEach(file => {
         body.append(`images_${fieldName}`, file)
+      })
+    })
+
+    Object.entries(fileFiles).forEach(([fieldName, files]) => {
+      files.forEach(file => {
+        body.append(`files_${fieldName}`, file)
       })
     })
   } else {
@@ -322,7 +348,6 @@ export async function updateRecord(
 
   return response.json()
 }
-
 
 
 export async function refreshAccessToken() {
@@ -389,6 +414,24 @@ export async function downloadRecordImage(tableId, recordId, fieldName, imagePat
 
   if (!response.ok) {
     throw new Error('Не удалось скачать изображение.')
+  }
+
+  return response.blob()
+}
+
+
+export async function downloadRecordFile(tableId, recordId, fieldName, filePath) {
+  const params = new URLSearchParams({
+    field: fieldName,
+    path: filePath,
+  })
+
+  const response = await apiRequest(
+    `/api/tables/${tableId}/records/${recordId}/download-file/?${params}`
+  )
+
+  if (!response.ok) {
+    throw new Error('Не удалось скачать документ.')
   }
 
   return response.blob()
