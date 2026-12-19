@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { ZoomIn, ZoomOut, Download, Printer } from 'lucide-react'
 import {
   getFields,
@@ -10,7 +10,10 @@ import {
   updateRecord,
   deleteRecord,
   downloadRecordImage,
+  downloadRecordFile,
 } from '../api/tables'
+import DocumentViewer from './DocumentViewer'
+import { X } from 'lucide-react'
 
 
 function getCurrentDateTime(fieldType) {
@@ -93,9 +96,16 @@ function TableDetail({ table }) {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false)
   const [isOverdueModalOpen, setIsOverdueModalOpen] = useState(false)
   const [imageFiles, setImageFiles] = useState({})
+  const [fileFiles, setFileFiles] = useState({})
   const [selectedImage, setSelectedImage] = useState(null)
+  const [selectedDocument, setSelectedDocument] = useState(null)
   const [zoomLevel, setZoomLevel] = useState(1)
-
+  const handleDownloadDocument = useCallback(
+    (tableId, recordId, fieldName, filePath) => {
+      return downloadRecordFile(tableId, recordId, fieldName, filePath)
+    },
+    []
+  )
   const [hasMoreRecords, setHasMoreRecords] = useState(true)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [recordsOffset, setRecordsOffset] = useState(0)
@@ -641,6 +651,7 @@ function TableDetail({ table }) {
 
     setNewRecordValues(currentValues)
     setImageFiles({})
+    setFileFiles({})
     setEditFieldErrors({})
     setEditError('')
     setError('')
@@ -656,12 +667,13 @@ function TableDetail({ table }) {
 
       const preparedValues = prepareRecordValues(newRecordValues, fields)
 
-      const newRecord = await createRecord(table.id, preparedValues, imageFiles)
+      const newRecord = await createRecord(table.id, preparedValues, imageFiles, fileFiles)
 
       setRecords((prevRecords) => [newRecord, ...prevRecords])
       setRecordsOffset((prevOffset) => prevOffset + 1)
       setNewRecordValues(getInitialRecordValues(fields))
       setImageFiles({})
+      setFileFiles({})
       setIsAddModalOpen(false)
 
     } catch (error) {
@@ -687,7 +699,8 @@ function TableDetail({ table }) {
         table.id,
         editingRecordId,
         preparedRecord,
-        imageFiles
+        imageFiles,
+        fileFiles
       )
 
       setRecords(
@@ -708,6 +721,7 @@ function TableDetail({ table }) {
       setIsEditModalOpen(false)
       setError('')
       setImageFiles({})
+      setFileFiles({})
 
     } catch (error) {
       if (error.details?.values) {
@@ -777,6 +791,7 @@ function TableDetail({ table }) {
               onClick={() => {
                 setNewRecordValues(getInitialRecordValues(fields))
                 setImageFiles({})
+                setFileFiles({})
                 setFieldErrors({})
                 setError('')
                 setIsAddModalOpen(true)
@@ -858,6 +873,31 @@ function TableDetail({ table }) {
                                 )
                               })}
                             </div>
+                              ) : field.field_type === 'file' ? (
+                                <div className="table-files">
+                                  {(record.values[field.name] || []).map((filePath, fileIndex) => {
+                                    const fileName = filePath.split('/').pop()
+
+                                    return (
+                                      <button
+                                        key={`${filePath}-${fileIndex}`}
+                                        type="button"
+                                        className="table-file-link"
+                                        onClick={() => {
+                                          setSelectedDocument({
+                                            recordId: record.id,
+                                            fieldName: field.name,
+                                            filePath,
+                                            fileName,
+                                          })
+                                        }}
+                                        title="Открыть документ"
+                                      >
+                                        {fileName}
+                                      </button>
+                                    )
+                                  })}
+                                </div>
                               ) : field.field_type === 'datetime' ? (
                                 formatDateTime(record.values[field.name])
                               ) : field.field_type === 'url' ? (
@@ -933,6 +973,7 @@ function TableDetail({ table }) {
                 setIsAddModalOpen(false)
                 setNewRecordValues(getInitialRecordValues(fields))
                 setImageFiles({})
+                setFileFiles({})
                 setFieldErrors({})
                 setError('')
               }
@@ -1015,6 +1056,57 @@ function TableDetail({ table }) {
                           </div>
                         )}
                       </>
+
+                    ) : field.field_type === 'file' ? (
+                    <>
+                      <input
+                        type="file"
+                        accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp"
+                        multiple
+                        onChange={event => {
+                          const files = Array.from(event.target.files || [])
+
+                          setFileFiles(prev => ({
+                            ...prev,
+                            [field.name]: [
+                              ...(prev[field.name] || []),
+                              ...files,
+                            ],
+                          }))
+
+                          event.target.value = ''
+                        }}
+                      />
+
+                      {fileFiles[field.name]?.length > 0 && (
+                        <div className="selected-files">
+                          {fileFiles[field.name].map((file, index) => (
+                            <div
+                              className="selected-file"
+                              key={`${file.name}-${file.size}-${index}`}
+                            >
+                              <span>{file.name}</span>
+
+                              <button
+                                type="button"
+                                className="remove-image-button"
+                                onClick={() => {
+                                  setFileFiles(prev => ({
+                                    ...prev,
+                                    [field.name]: prev[field.name].filter(
+                                      (_, fileIndex) => fileIndex !== index
+                                    ),
+                                  }))
+                                }}
+                              >
+                                ×
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </>
+
                     ) : field.field_type === 'boolean' ? (
                       <select
                         value={
@@ -1213,6 +1305,120 @@ function TableDetail({ table }) {
                             </div>
                           )}
                         </>
+
+                        ) : field.field_type === 'file' ? (
+                      <>
+                        {/* Уже сохранённые документы */}
+                        {newRecordValues[field.name]?.length > 0 && (
+                          <div className="selected-files">
+                            {newRecordValues[field.name].map((filePath, index) => {
+                              const fileName = filePath.split('/').pop()
+
+                              return (
+                                <div
+                                  className="selected-file"
+                                  key={`${filePath}-${index}`}
+                                >
+                                  <button
+                                    type="button"
+                                    className="file-download-button"
+                                    onClick={async () => {
+                                      try {
+                                        const blob = await downloadRecordFile(
+                                          table.id,
+                                          editingRecordId,
+                                          field.name,
+                                          filePath
+                                        )
+
+                                        const url = URL.createObjectURL(blob)
+                                        const link = document.createElement('a')
+
+                                        link.href = url
+                                        link.download = fileName
+                                        document.body.appendChild(link)
+                                        link.click()
+                                        link.remove()
+
+                                        URL.revokeObjectURL(url)
+                                      } catch (error) {
+                                        console.error(error)
+                                      }
+                                    }}
+                                  >
+                                    {fileName}
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    className="remove-file-button"
+                                    onClick={() => {
+                                      setNewRecordValues(prev => ({
+                                        ...prev,
+                                        [field.name]: prev[field.name].filter(
+                                          (_, fileIndex) => fileIndex !== index
+                                        ),
+                                      }))
+                                    }}
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        )}
+
+                        {/* Новые документы */}
+                        {fileFiles[field.name]?.length > 0 && (
+                          <div className="selected-files">
+                            {fileFiles[field.name].map((file, index) => (
+                              <div
+                                className="selected-file"
+                                key={`${file.name}-${file.size}-${index}`}
+                              >
+                                <span>{file.name}</span>
+
+                                <button
+                                  type="button"
+                                  className="remove-file-button"
+                                  onClick={() => {
+                                    setFileFiles(prev => ({
+                                      ...prev,
+                                      [field.name]: prev[field.name].filter(
+                                        (_, fileIndex) => fileIndex !== index
+                                      ),
+                                    }))
+                                  }}
+                                >
+                                  ×
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <input
+                          type="file"
+                          accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.odt,.ods,.odp"
+                          multiple
+                          onChange={event => {
+                            const files = Array.from(event.target.files || [])
+
+                            setFileFiles(prev => ({
+                              ...prev,
+                              [field.name]: [
+                                ...(prev[field.name] || []),
+                                ...files,
+                              ],
+                            }))
+
+                            event.target.value = ''
+                          }}
+                        />
+                      </>
+
+
                       ) : field.field_type === 'boolean' ? (
                       <select
                         value={
@@ -1461,12 +1667,13 @@ function TableDetail({ table }) {
               <button
                 type="button"
                 className="image-viewer-close"
-                 onClick={(event) => {
-                    event.stopPropagation()
-                    closeImageViewer()
-                  }}
+                onClick={(event) => {
+                   event.stopPropagation()
+                   closeImageViewer()
+                 }}
+                title="Закрыть"
               >
-                ×
+                <X size={24} strokeWidth={2} />
               </button>
 
                 <div
@@ -1511,6 +1718,14 @@ function TableDetail({ table }) {
           )}
 
         </>
+      )}
+      {selectedDocument && (
+        <DocumentViewer
+          document={selectedDocument}
+          tableId={table.id}
+          onClose={() => setSelectedDocument(null)}
+          onDownload={handleDownloadDocument}
+        />
       )}
     </div>
   )

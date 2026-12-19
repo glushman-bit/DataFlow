@@ -558,6 +558,7 @@ function Settings({ initialTableId, ordering }) {
                   <option value="boolean">Да / Нет</option>
                   <option value="url">Ссылка</option>
                   <option value="image">Изображения</option>
+                  <option value="file">Документы</option>
                 </select>
 
                 <label>
